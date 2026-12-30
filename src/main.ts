@@ -26,12 +26,13 @@ interface Routine {
 }
 
 const WIDTH = 420;
-const COLLAPSED_H = 50;
-const EXPANDED_H = 600;
+const COLLAPSED_H = 52;
+const EXPANDED_H = 660;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const notch = $<HTMLElement>("notch");
+const shell = document.querySelector<HTMLElement>(".shell")!;
 const pill = $<HTMLButtonElement>("pill");
 const clock = $<HTMLElement>("clock");
 const dot = $<HTMLElement>("dot");
@@ -169,11 +170,26 @@ async function resize(height: number): Promise<void> {
   }
 }
 
+/** Size the window to the notch's real height so rounded corners are never clipped. */
+let fitting = false;
+async function fit_expanded(): Promise<void> {
+  if (notch.dataset.open !== "true" || fitting) return;
+  fitting = true;
+  try {
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    const h = Math.ceil(shell.getBoundingClientRect().height + 8);
+    await resize(Math.max(160, Math.min(h, 830)));
+  } finally {
+    fitting = false;
+  }
+}
+
 function show_panel(name: "chat" | "settings" | "routines" | "mcp"): void {
   panel_el.style.display = name === "chat" ? "" : "none";
   settings_el.hidden = name !== "settings";
   routines_el.hidden = name !== "routines";
   mcp_el.hidden = name !== "mcp";
+  void fit_expanded();
 }
 
 function set_mcp_status(text: string): void {
@@ -194,6 +210,7 @@ function set_open(open: boolean): void {
   void resize(open ? EXPANDED_H : COLLAPSED_H);
   if (open) {
     show_panel("chat");
+    void fit_expanded();
     input.focus();
   }
 }
@@ -281,6 +298,7 @@ function render_message(msg: StoredMessage): HTMLElement {
 
 function refresh_empty(): void {
   empty.hidden = history.length > 0;
+  void fit_expanded();
 }
 
 function scroll_bottom(): void {
@@ -290,6 +308,7 @@ function scroll_bottom(): void {
 function set_status(text: string): void {
   status_el.hidden = !text;
   status_el.textContent = text;
+  void fit_expanded();
 }
 
 function set_busy(value: boolean): void {

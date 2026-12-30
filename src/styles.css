@@ -74,8 +74,16 @@ body {
 }
 
 .notch[data-open="false"] {
-  width: 150px;
+  width: 176px;
   border-radius: 12px 12px 0 0;
+}
+
+/* collapsed: only the bar exists — no clipped panel leaking under it */
+.notch[data-open="false"] .panel,
+.notch[data-open="false"] .settings,
+.notch[data-open="false"] .routines,
+.notch[data-open="false"] .mcp {
+  display: none;
 }
 
 .notch[data-open="true"] {
@@ -93,7 +101,7 @@ body {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  height: 32px;
+  height: 34px;
   padding: 0 12px;
   border: 0;
   background: transparent;
@@ -260,7 +268,6 @@ body {
 
 .panel,
 .settings {
-  border-top: 1px solid var(--line);
   padding: 10px 12px 12px;
 }
 
@@ -547,7 +554,6 @@ body {
   gap: 10px;
   height: 552px;
   overflow-y: auto;
-  border-top: 1px solid var(--line);
   padding: 10px 12px 12px;
 }
 
@@ -671,7 +677,6 @@ body {
   gap: 10px;
   height: 552px;
   overflow-y: auto;
-  border-top: 1px solid var(--line);
   padding: 10px 12px 12px;
 }
 
