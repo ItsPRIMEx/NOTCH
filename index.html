@@ -36,16 +36,26 @@
 
         <section class="settings" id="settings" hidden>
           <label>
+            <span>Provider</span>
+            <select id="set-provider">
+              <option value="openrouter">OpenRouter</option>
+              <option value="groq">Groq</option>
+              <option value="gemini">Gemini</option>
+              <option value="custom">Custom (OpenAI-compatible)</option>
+            </select>
+          </label>
+          <label>
             <span>Provider base URL</span>
-            <input id="set-base" type="text" spellcheck="false" placeholder="https://api.openai.com/v1" />
+            <input id="set-base" type="text" spellcheck="false" placeholder="https://openrouter.ai/api/v1" />
           </label>
           <label>
             <span>API key</span>
-            <input id="set-key" type="password" spellcheck="false" placeholder="sk-..." />
+            <input id="set-key" type="password" spellcheck="false" placeholder="sk-or-... / gsk_... / AIza..." />
           </label>
           <label>
             <span>Model</span>
-            <input id="set-model" type="text" spellcheck="false" placeholder="gpt-4o-mini" />
+            <input id="set-model" type="text" spellcheck="false" list="model-list" placeholder="openrouter/auto" />
+            <datalist id="model-list"></datalist>
           </label>
           <label>
             <span>System prompt</span>

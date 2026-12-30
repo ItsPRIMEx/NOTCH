@@ -19,9 +19,9 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            base_url: "https://api.openai.com/v1".into(),
+            base_url: "https://openrouter.ai/api/v1".into(),
             api_key: String::new(),
-            model: "gpt-4o-mini".into(),
+            model: "openrouter/auto".into(),
             system_prompt: "You are NOTCH, a concise, capable personal AI agent. Use tools when they help. Keep answers tight and useful.".into(),
         }
     }

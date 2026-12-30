@@ -124,6 +124,11 @@ async fn stream_completion(
     if !settings.api_key.trim().is_empty() {
         request = request.header("Authorization", format!("Bearer {}", settings.api_key.trim()));
     }
+    if base.contains("openrouter.ai") {
+        request = request
+            .header("HTTP-Referer", "https://github.com/ItsPRIMEx/NOTCH")
+            .header("X-Title", "NOTCH");
+    }
 
     let response = request
         .send()

@@ -254,6 +254,7 @@ body {
 }
 
 .settings input,
+.settings select,
 .settings textarea {
   border: 1px solid var(--line);
   background: var(--surface);
@@ -267,6 +268,7 @@ body {
 }
 
 .settings input:focus,
+.settings select:focus,
 .settings textarea:focus {
   border-color: rgba(74, 222, 128, 0.5);
 }

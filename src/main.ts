@@ -37,7 +37,81 @@ const settings_el = $<HTMLElement>("settings");
 const set_base = $<HTMLInputElement>("set-base");
 const set_key = $<HTMLInputElement>("set-key");
 const set_model = $<HTMLInputElement>("set-model");
+const set_provider = $<HTMLSelectElement>("set-provider");
+const model_list = $<HTMLDataListElement>("model-list");
 const set_prompt = $<HTMLTextAreaElement>("set-prompt");
+
+interface ProviderPreset {
+  label: string;
+  base_url: string;
+  models: string[];
+  key_hint: string;
+}
+
+const PROVIDERS: Record<string, ProviderPreset> = {
+  openrouter: {
+    label: "OpenRouter",
+    base_url: "https://openrouter.ai/api/v1",
+    models: [
+      "openrouter/auto",
+      "openai/gpt-4o-mini",
+      "anthropic/claude-sonnet-4",
+      "google/gemini-2.5-flash",
+      "deepseek/deepseek-chat",
+      "meta-llama/llama-3.3-70b-instruct",
+    ],
+    key_hint: "sk-or-v1-...",
+  },
+  groq: {
+    label: "Groq",
+    base_url: "https://api.groq.com/openai/v1",
+    models: [
+      "llama-3.3-70b-versatile",
+      "llama-3.1-8b-instant",
+      "openai/gpt-oss-120b",
+      "qwen/qwen3-32b",
+    ],
+    key_hint: "gsk_...",
+  },
+  gemini: {
+    label: "Gemini",
+    base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+    models: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
+    key_hint: "AIza...",
+  },
+  custom: {
+    label: "Custom",
+    base_url: "",
+    models: [],
+    key_hint: "API key (optional for local servers)",
+  },
+};
+
+function provider_for_base(base_url: string): string {
+  const normalized = base_url.trim().replace(/\/+$/, "").toLowerCase();
+  for (const [id, preset] of Object.entries(PROVIDERS)) {
+    if (id !== "custom" && preset.base_url.toLowerCase() === normalized) return id;
+  }
+  return "custom";
+}
+
+function apply_provider(id: string, keep_model: boolean): void {
+  const preset = PROVIDERS[id] ?? PROVIDERS.custom;
+  set_provider.value = id;
+  set_base.value = preset.base_url;
+  set_key.placeholder = preset.key_hint;
+  model_list.replaceChildren(
+    ...preset.models.map((m) => {
+      const option = document.createElement("option");
+      option.value = m;
+      return option;
+    }),
+  );
+  if (!keep_model || !set_model.value.trim()) {
+    set_model.value = preset.models[0] ?? "";
+    set_model.placeholder = preset.models[0] ?? "model id";
+  }
+}
 const close_settings = $<HTMLButtonElement>("close-settings");
 const save_settings = $<HTMLButtonElement>("save-settings");
 
@@ -68,6 +142,8 @@ function show_settings(): void {
   $<HTMLElement>("panel").style.display = "none";
   settings_el.hidden = false;
   invoke<Settings>("get_settings").then((s) => {
+    const provider = provider_for_base(s.base_url);
+    apply_provider(provider, true);
     set_base.value = s.base_url;
     set_key.value = s.api_key;
     set_model.value = s.model;
@@ -219,6 +295,11 @@ async function init(): Promise<void> {
     chat.innerHTML = "";
     refresh_empty();
     input.focus();
+  });
+
+  set_provider.addEventListener("change", () => apply_provider(set_provider.value, false));
+  set_base.addEventListener("input", () => {
+    set_provider.value = provider_for_base(set_base.value);
   });
 
   open_settings.addEventListener("click", show_settings);
