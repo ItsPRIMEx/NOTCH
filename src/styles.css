@@ -32,6 +32,35 @@ body {
   padding-top: 6px;
 }
 
+.shell {
+  position: relative;
+}
+
+/* inverted (concave) bottom corners — flared feet under the collapsed notch */
+.fillet {
+  position: absolute;
+  top: 100%;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.fillet.left {
+  left: 0;
+  background: radial-gradient(circle at 100% 100%, transparent 9.4px, var(--bg) 9.9px);
+}
+
+.fillet.right {
+  right: 0;
+  background: radial-gradient(circle at 0% 100%, transparent 9.4px, var(--bg) 9.9px);
+}
+
+.notch[data-open="false"] ~ .fillet {
+  opacity: 1;
+}
+
 .notch {
   width: 408px;
   background: var(--bg);
@@ -46,7 +75,7 @@ body {
 
 .notch[data-open="false"] {
   width: 150px;
-  border-radius: 12px;
+  border-radius: 12px 12px 0 0;
 }
 
 .notch[data-open="true"] {
