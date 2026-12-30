@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NOTCH</title>
+  </head>
+  <body>
+    <div id="app">
+      <main class="notch" id="notch" data-open="false">
+        <button class="pill" id="pill" type="button" aria-expanded="false">
+          <span class="dot"></span>
+          <span class="clock" id="clock">--:--</span>
+        </button>
+        <section class="panel" id="panel">
+          <p class="label">NOTCH</p>
+          <p class="hint" id="hint">Tap the pill to collapse</p>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
