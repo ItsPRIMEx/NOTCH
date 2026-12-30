@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Default capability for the NOTCH main window",
   "windows": ["notch"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "core:window:allow-set-size"]
 }
