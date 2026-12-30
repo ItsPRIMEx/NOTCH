@@ -1,14 +1,14 @@
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::time::Duration;
 
 use futures_util::StreamExt;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter};
 
-use crate::{Settings, StoredMessage};
+use crate::{tools, Note, Settings, StoredMessage};
 
-const MAX_STEPS: usize = 8;
-const FETCH_LIMIT: usize = 8_000;
+const MAX_STEPS: usize = 12;
 
 #[derive(Clone, Default)]
 struct ToolCall {
@@ -17,42 +17,40 @@ struct ToolCall {
     arguments: String,
 }
 
-fn tool_definitions() -> Value {
-    json!([
-        {
-            "type": "function",
-            "function": {
-                "name": "get_time",
-                "description": "Get the current local date and time on the user's machine.",
-                "parameters": { "type": "object", "properties": {} }
-            }
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "web_fetch",
-                "description": "Fetch an http(s) URL and return its text content (truncated).",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "url": { "type": "string", "description": "Absolute http or https URL" }
-                    },
-                    "required": ["url"]
-                }
-            }
+/// The full system prompt: user prompt + workspace + memory + skill index.
+pub fn build_system_prompt(settings: &Settings, workspace: &Path, notes: &[Note], skills_dir: &Path) -> String {
+    let mut out = settings.system_prompt.clone();
+    out.push_str(&format!(
+        "\n\nWorkspace folder: {}\nFile tools (read_file, write_file, list_dir) and run_shell operate inside the workspace; use relative paths. Web access: web_fetch for http(s) URLs.",
+        workspace.display()
+    ));
+    if !notes.is_empty() {
+        out.push_str("\n\n## Saved memory\nThe user's durable notes. Use remember to add, recall to search, forget to remove.\n");
+        for note in notes.iter().take(80) {
+            out.push_str(&format!("- [{}] {}\n", note.id, note.text));
         }
-    ])
+    } else {
+        out.push_str("\n\n## Saved memory\n(none yet - use remember to save facts worth keeping)");
+    }
+    let index = tools::skill_index(skills_dir);
+    if !index.is_empty() {
+        out.push_str("\n\n## Skills\nCall read_skill(name) for the full instructions before using a skill.\n");
+        out.push_str(&index);
+    }
+    out
 }
 
 /// Run one user turn: stream from the provider, execute tools, loop until a final answer.
 pub async fn run_turn(
     app: &AppHandle,
     settings: &Settings,
+    workspace: &Path,
+    system_prompt: &str,
     history: &[StoredMessage],
 ) -> Result<String, String> {
-    let tools = tool_definitions();
+    let tools = tools::tool_definitions();
     let mut messages: Vec<Value> = Vec::new();
-    messages.push(json!({ "role": "system", "content": settings.system_prompt }));
+    messages.push(json!({ "role": "system", "content": system_prompt }));
     for m in history {
         messages.push(json!({ "role": m.role, "content": m.content }));
     }
@@ -81,7 +79,7 @@ pub async fn run_turn(
 
         for call in &calls {
             let _ = app.emit("agent:status", format!("running tool: {}", call.name));
-            let output = execute_tool(&call.name, &call.arguments).await;
+            let output = tools::execute(app, workspace, &call.name, &call.arguments).await;
             messages.push(json!({
                 "role": "tool",
                 "tool_call_id": call.id,
@@ -208,41 +206,4 @@ async fn stream_completion(
         }
     }
     Ok((content, finished))
-}
-
-async fn execute_tool(name: &str, raw_args: &str) -> String {
-    match name {
-        "get_time" => chrono::Local::now()
-            .format("%A, %d %B %Y %H:%M:%S %Z")
-            .to_string(),
-        "web_fetch" => {
-            let Ok(args) = serde_json::from_str::<Value>(raw_args) else {
-                return "error: invalid arguments".into();
-            };
-            let Some(url) = args.get("url").and_then(|x| x.as_str()) else {
-                return "error: missing url".into();
-            };
-            if !(url.starts_with("http://") || url.starts_with("https://")) {
-                return "error: url must be http(s)".into();
-            }
-            let client = match reqwest::Client::builder()
-                .timeout(Duration::from_secs(20))
-                .user_agent("Mozilla/5.0 (compatible; NOTCH/0.1)")
-                .build()
-            {
-                Ok(c) => c,
-                Err(e) => return format!("error: {e}"),
-            };
-            match client.get(url).send().await {
-                Ok(resp) => {
-                    let status = resp.status();
-                    let text = resp.text().await.unwrap_or_default();
-                    let trimmed: String = text.chars().take(FETCH_LIMIT).collect();
-                    format!("HTTP {status}\n{trimmed}")
-                }
-                Err(e) => format!("fetch failed: {e}"),
-            }
-        }
-        other => format!("error: unknown tool {other}"),
-    }
 }

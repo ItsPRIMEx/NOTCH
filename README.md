@@ -1,25 +1,34 @@
 # NOTCH
 
-Personal AI agent bot that lives in a notch at the top of your screen. Built with Tauri 2 (Rust) and TypeScript (Vite).
+Personal AI agent bot that lives in a notch at the top of your screen. Built with Tauri 2 (Rust) and TypeScript (Vite), shaped after the AbacusAI Bot architecture.
 
 ## Features
 
 - **Notch UI** — transparent, frameless, always-on-top pill parked top-center. Click to open the chat panel; Esc collapses it.
-- **Agent core (Rust)** — streams chat completions from any OpenAI-compatible provider (`/chat/completions`), with a tool-calling loop (up to 8 steps per turn).
-- **Tools** — `get_time` (local clock) and `web_fetch` (http/https GET, truncated to 8k chars).
-- **Settings** — base URL, API key, model, system prompt. Persisted to the app data dir (`settings.json`).
+- **Agent core (Rust)** — streams chat completions from any OpenAI-compatible provider, with a tool-calling loop (up to 12 steps per turn). Built-in provider presets for OpenRouter, Groq, and Gemini, plus a custom base URL.
+- **Tools**
+  - `read_file` / `write_file` / `list_dir` — workspace file access (relative paths, escape-checked)
+  - `run_shell` — shell command in the workspace (cmd.exe on Windows, 30 s timeout)
+  - `web_fetch` — http/https GET (8k cap)
+  - `get_time` — local clock
+  - `remember` / `recall` / `forget` — durable memory notes, injected into the system prompt
+  - `read_skill` — load a `SKILL.md` skill into context
+- **Workspace** — every file and shell tool is scoped to the workspace folder (default: app data `workspace/`, configurable in Settings).
+- **Memory** — notes persist in `memory.json` and are always in the system prompt; the agent saves facts with `remember`.
+- **Skills** — drop a folder with `SKILL.md` into the app data `skills/` directory; its description shows in the agent's prompt and `read_skill` loads the full instructions.
+- **Routines** — scheduled prompts run on a timer while NOTCH is open. Manage them from the Routines panel; results land in the chat.
+- **Settings** — provider, base URL, API key, model, system prompt, workspace path. Persisted to `settings.json`.
 - **History** — conversation persisted to `history.json`; "New chat" clears it.
-
-Works with OpenAI, OpenRouter, Groq, DeepSeek, Ollama (`http://localhost:11434/v1`), and anything else speaking the OpenAI chat-completions API.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `src/` | Frontend TypeScript and CSS (notch UI, chat, settings) |
+| `src/` | Frontend TypeScript and CSS (notch UI, chat, settings, routines) |
 | `index.html` | Webview entry |
-| `src-tauri/src/lib.rs` | Commands, state, persistence, window placement |
-| `src-tauri/src/agent.rs` | OpenAI-compatible streaming client, tool loop, tools |
+| `src-tauri/src/lib.rs` | Commands, state, persistence, scheduler, window placement |
+| `src-tauri/src/agent.rs` | OpenAI-compatible streaming client, tool loop, system prompt |
+| `src-tauri/src/tools.rs` | Tool definitions and execution |
 | `src-tauri/` | Tauri crate, window config, capabilities, icons |
 
 ## Dev
@@ -39,4 +48,13 @@ Installers land in `src-tauri/target/release/bundle/`.
 
 ## Data
 
-Settings and history live under `%APPDATA%/com.primex.notch/` on Windows.
+Everything lives under `%APPDATA%/com.primex.notch/` on Windows:
+
+| File | Purpose |
+| --- | --- |
+| `settings.json` | Provider, key, model, system prompt, workspace |
+| `history.json` | Chat messages |
+| `memory.json` | Saved memory notes |
+| `routines.json` | Scheduled routines |
+| `skills/<name>/SKILL.md` | Skills |
+| `workspace/` | Default workspace folder |

@@ -30,6 +30,7 @@
           </form>
           <div class="row">
             <button class="ghost" id="new-chat" type="button">New chat</button>
+            <button class="ghost" id="open-routines" type="button">Routines</button>
             <button class="ghost" id="open-settings" type="button">Settings</button>
           </div>
         </section>
@@ -61,9 +62,30 @@
             <span>System prompt</span>
             <textarea id="set-prompt" rows="3" spellcheck="false"></textarea>
           </label>
+          <label>
+            <span>Workspace folder (blank = app data workspace)</span>
+            <input id="set-workspace" type="text" spellcheck="false" placeholder="C:\\Users\\you\\NOTCH-workspace" />
+          </label>
           <div class="row">
             <button class="ghost" id="close-settings" type="button">Back</button>
             <button class="primary" id="save-settings" type="button">Save</button>
+          </div>
+        </section>
+
+        <section class="routines" id="routines" hidden>
+          <p class="hint">Routines run on a timer while NOTCH is open.</p>
+          <div class="routine-list" id="routine-list"></div>
+          <form class="routine-add" id="routine-add">
+            <input id="r-name" type="text" placeholder="Name (e.g. Morning brief)" />
+            <textarea id="r-prompt" rows="2" placeholder="What should NOTCH do each run?"></textarea>
+            <div class="routine-row">
+              <input id="r-every" type="number" min="1" value="60" />
+              <span>min</span>
+              <button class="primary" type="submit">Add routine</button>
+            </div>
+          </form>
+          <div class="row">
+            <button class="ghost" id="close-routines" type="button">Back</button>
           </div>
         </section>
       </main>

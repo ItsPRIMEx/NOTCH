@@ -8,11 +8,21 @@ interface Settings {
   api_key: string;
   model: string;
   system_prompt: string;
+  workspace: string;
 }
 
 interface StoredMessage {
   role: "user" | "assistant";
   content: string;
+}
+
+interface Routine {
+  id: string;
+  name: string;
+  prompt: string;
+  every_minutes: number;
+  enabled: boolean;
+  last_run: number | null;
 }
 
 const WIDTH = 420;
@@ -112,10 +122,21 @@ function apply_provider(id: string, keep_model: boolean): void {
     set_model.placeholder = preset.models[0] ?? "model id";
   }
 }
+const set_workspace = $<HTMLInputElement>("set-workspace");
 const close_settings = $<HTMLButtonElement>("close-settings");
 const save_settings = $<HTMLButtonElement>("save-settings");
+const routines_el = $<HTMLElement>("routines");
+const routine_list = $<HTMLElement>("routine-list");
+const routine_add = $<HTMLFormElement>("routine-add");
+const r_name = $<HTMLInputElement>("r-name");
+const r_prompt = $<HTMLTextAreaElement>("r-prompt");
+const r_every = $<HTMLInputElement>("r-every");
+const open_routines = $<HTMLButtonElement>("open-routines");
+const close_routines = $<HTMLButtonElement>("close-routines");
+const panel_el = $<HTMLElement>("panel");
 
 let history: StoredMessage[] = [];
+let routines: Routine[] = [];
 let streaming: HTMLElement | null = null;
 let busy = false;
 
@@ -127,20 +148,24 @@ async function resize(height: number): Promise<void> {
   }
 }
 
+function show_panel(name: "chat" | "settings" | "routines"): void {
+  panel_el.style.display = name === "chat" ? "" : "none";
+  settings_el.hidden = name !== "settings";
+  routines_el.hidden = name !== "routines";
+}
+
 function set_open(open: boolean): void {
   notch.dataset.open = String(open);
   pill.setAttribute("aria-expanded", String(open));
   void resize(open ? EXPANDED_H : COLLAPSED_H);
   if (open) {
-    settings_el.hidden = true;
-    $<HTMLElement>("panel").style.display = "";
+    show_panel("chat");
     input.focus();
   }
 }
 
 function show_settings(): void {
-  $<HTMLElement>("panel").style.display = "none";
-  settings_el.hidden = false;
+  show_panel("settings");
   invoke<Settings>("get_settings").then((s) => {
     const provider = provider_for_base(s.base_url);
     apply_provider(provider, true);
@@ -148,7 +173,64 @@ function show_settings(): void {
     set_key.value = s.api_key;
     set_model.value = s.model;
     set_prompt.value = s.system_prompt;
+    set_workspace.value = s.workspace ?? "";
   });
+}
+
+async function persist_routines(): Promise<void> {
+  await invoke("save_routines", { routines });
+}
+
+function render_routines(): void {
+  routine_list.replaceChildren();
+  if (routines.length === 0) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = "No routines yet.";
+    routine_list.appendChild(p);
+    return;
+  }
+  for (const routine of routines) {
+    const row = document.createElement("div");
+    row.className = "routine-item";
+
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.checked = routine.enabled;
+    toggle.title = "Enabled";
+    toggle.addEventListener("change", async () => {
+      routine.enabled = toggle.checked;
+      await persist_routines();
+    });
+
+    const meta = document.createElement("div");
+    meta.className = "routine-meta";
+    const name = document.createElement("strong");
+    name.textContent = routine.name;
+    const sub = document.createElement("span");
+    sub.textContent = `every ${routine.every_minutes} min - ${routine.prompt}`;
+    meta.append(name, sub);
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "routine-del";
+    del.textContent = "x";
+    del.title = "Delete routine";
+    del.addEventListener("click", async () => {
+      routines = routines.filter((r) => r.id !== routine.id);
+      render_routines();
+      await persist_routines();
+    });
+
+    row.append(toggle, meta, del);
+    routine_list.appendChild(row);
+  }
+}
+
+async function show_routines(): Promise<void> {
+  show_panel("routines");
+  routines = await invoke<Routine[]>("get_routines");
+  render_routines();
 }
 
 function render_message(msg: StoredMessage): HTMLElement {
@@ -241,11 +323,19 @@ async function init(): Promise<void> {
   await listen<string>("agent:status", (event) => {
     set_status(event.payload);
   });
+  await listen<string>("chat:user", (event) => {
+    history.push({ role: "user", content: event.payload });
+    render_message({ role: "user", content: event.payload });
+    refresh_empty();
+    scroll_bottom();
+  });
   await listen<string>("agent:done", (event) => {
     if (streaming) {
       streaming.classList.remove("streaming");
       streaming.textContent = event.payload;
       streaming = null;
+    } else {
+      render_message({ role: "assistant", content: event.payload });
     }
     history.push({ role: "assistant", content: event.payload });
     set_busy(false);
@@ -267,9 +357,8 @@ async function init(): Promise<void> {
   pill.addEventListener("click", () => set_open(notch.dataset.open !== "true"));
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      if (!settings_el.hidden) {
-        settings_el.hidden = true;
-        $<HTMLElement>("panel").style.display = "";
+      if (!settings_el.hidden || !routines_el.hidden) {
+        show_panel("chat");
       } else {
         set_open(false);
       }
@@ -304,8 +393,7 @@ async function init(): Promise<void> {
 
   open_settings.addEventListener("click", show_settings);
   close_settings.addEventListener("click", () => {
-    settings_el.hidden = true;
-    $<HTMLElement>("panel").style.display = "";
+    show_panel("chat");
     input.focus();
   });
   save_settings.addEventListener("click", async () => {
@@ -314,11 +402,36 @@ async function init(): Promise<void> {
       api_key: set_key.value.trim(),
       model: set_model.value.trim(),
       system_prompt: set_prompt.value.trim(),
+      workspace: set_workspace.value.trim(),
     };
     await invoke("save_settings", { settings });
-    settings_el.hidden = true;
-    $<HTMLElement>("panel").style.display = "";
+    show_panel("chat");
     input.focus();
+  });
+
+  open_routines.addEventListener("click", () => void show_routines());
+  close_routines.addEventListener("click", () => {
+    show_panel("chat");
+    input.focus();
+  });
+  routine_add.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = r_name.value.trim();
+    const prompt = r_prompt.value.trim();
+    const every = Math.max(1, parseInt(r_every.value, 10) || 60);
+    if (!name || !prompt) return;
+    routines.push({
+      id: `r${Date.now()}`,
+      name,
+      prompt,
+      every_minutes: every,
+      enabled: true,
+      last_run: null,
+    });
+    r_name.value = "";
+    r_prompt.value = "";
+    render_routines();
+    await persist_routines();
   });
 }
 
