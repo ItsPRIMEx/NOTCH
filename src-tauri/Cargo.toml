@@ -1,6 +1,6 @@
 [package]
 name = "notch"
-version = "0.2.0"
+version = "0.3.0"
 description = "NOTCH - AI agent bot desktop app"
 authors = ["ItsPRIMEx"]
 edition = "2021"
@@ -19,4 +19,5 @@ serde_json = "1"
 reqwest = { version = "0.12", features = ["json", "stream"] }
 futures-util = "0.3"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
-tokio = { version = "1", features = ["time", "process"] }
+tokio = { version = "1", features = ["time", "process", "macros"] }
+tokio-tungstenite = { version = "0.24", features = ["connect", "native-tls"] }

@@ -91,6 +91,21 @@ pub fn tool_definitions() -> Value {
         {
             "type": "function",
             "function": {
+                "name": "web_search",
+                "description": "Search the web (DuckDuckGo) and return top results with titles, URLs and snippets.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": { "type": "string", "description": "Search query" },
+                        "max_results": { "type": "integer", "description": "How many results (1-10), default 5" }
+                    },
+                    "required": ["query"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
                 "name": "remember",
                 "description": "Save a durable memory note about the user, their preferences, or ongoing projects. Notes persist across chats.",
                 "parameters": {
@@ -238,6 +253,18 @@ pub async fn execute(app: &AppHandle, workspace: &Path, name: &str, raw_args: &s
             .format("%A, %d %B %Y %H:%M:%S %Z")
             .to_string(),
         "web_fetch" => web_fetch(&arg("url")).await,
+        "web_search" => {
+            let query = arg("query");
+            if query.trim().is_empty() {
+                return "error: missing query".into();
+            }
+            let count = args
+                .get("max_results")
+                .and_then(|x| x.as_u64())
+                .unwrap_or(5)
+                .clamp(1, 10) as usize;
+            web_search(&query, count).await
+        }
         "read_file" => {
             let path = arg("path");
             if path.is_empty() {
@@ -389,6 +416,172 @@ async fn web_fetch(url: &str) -> String {
         }
         Err(e) => format!("fetch failed: {e}"),
     }
+}
+
+fn html_entities(text: &str) -> String {
+    text.replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#x27;", "'")
+        .replace("&#39;", "'")
+        .replace("&nbsp;", " ")
+}
+
+fn strip_tags(text: &str) -> String {
+    let mut out = String::new();
+    let mut inside = false;
+    for ch in text.chars() {
+        match ch {
+            '<' => inside = true,
+            '>' => inside = false,
+            _ if !inside => out.push(ch),
+            _ => {}
+        }
+    }
+    html_entities(out.trim())
+}
+
+fn percent_decode(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(v) = u8::from_str_radix(hex, 16) {
+                    out.push(v);
+                    i += 3;
+                    continue;
+                }
+            }
+        }
+        out.push(if bytes[i] == b'+' { b' ' } else { bytes[i] });
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+fn unwrap_ddg_url(href: &str) -> String {
+    let href = html_entities(href);
+    if let Some(pos) = href.find("uddg=") {
+        let rest = &href[pos + 5..];
+        let end = rest.find('&').unwrap_or(rest.len());
+        return percent_decode(&rest[..end]);
+    }
+    if let Some(stripped) = href.strip_prefix("//") {
+        return format!("https://{stripped}");
+    }
+    href
+}
+
+struct SearchHit {
+    title: String,
+    url: String,
+    snippet: String,
+}
+
+fn parse_ddg(html: &str) -> Vec<SearchHit> {
+    let mut hits = Vec::new();
+    // html.duckduckgo.com: anchors carry class="result__a", snippets class="result__snippet".
+    let mut rest = html;
+    while let Some(pos) = rest.find("class=\"result__a\"") {
+        let after_class = &rest[pos..];
+        let Some(href_pos) = after_class.find("href=\"") else { break };
+        let href_rest = &after_class[href_pos + 6..];
+        let Some(href_end) = href_rest.find('"') else { break };
+        let url = unwrap_ddg_url(&href_rest[..href_end]);
+        let Some(gt) = href_rest[href_end..].find('>') else { break };
+        let title_rest = &href_rest[href_end + gt + 1..];
+        let Some(title_end) = title_rest.find("</a>") else { break };
+        let title = strip_tags(&title_rest[..title_end]);
+        let consumed = rest.len() - title_rest.len() + title_end;
+        let tail = &rest[consumed..];
+        let mut snippet = String::new();
+        if let Some(sp) = tail.find("class=\"result__snippet\"") {
+            let snippet_region = &tail[sp..];
+            if let Some(gt2) = snippet_region.find('>') {
+                let body = &snippet_region[gt2 + 1..];
+                if let Some(end) = body.find("</a>") {
+                    snippet = strip_tags(&body[..end]);
+                }
+            }
+        }
+        if !url.is_empty() {
+            hits.push(SearchHit { title, url, snippet });
+        }
+        rest = &rest[consumed..];
+    }
+    if hits.is_empty() {
+        // lite.duckduckgo.com: links carry class="result-link", snippets class="result-snippet".
+        let mut rest = html;
+        while let Some(pos) = rest.find("class=\"result-link\"") {
+            let before = &rest[..pos];
+            let anchor_start = before.rfind("<a ").unwrap_or(0);
+            let anchor = &rest[anchor_start..];
+            let Some(href_pos) = anchor.find("href=\"") else { break };
+            let href_rest = &anchor[href_pos + 6..];
+            let Some(href_end) = href_rest.find('"') else { break };
+            let url = unwrap_ddg_url(&href_rest[..href_end]);
+            let Some(gt) = href_rest[href_end..].find('>') else { break };
+            let title_rest = &href_rest[href_end + gt + 1..];
+            let Some(title_end) = title_rest.find("</a>") else { break };
+            let title = strip_tags(&title_rest[..title_end]);
+            let consumed = rest.len() - title_rest.len() + title_end;
+            let tail = &rest[consumed..];
+            let mut snippet = String::new();
+            if let Some(sp) = tail.find("class=\"result-snippet\"") {
+                let region = &tail[sp..];
+                if let Some(gt2) = region.find('>') {
+                    let body = &region[gt2 + 1..];
+                    if let Some(end) = body.find("</td>") {
+                        snippet = strip_tags(&body[..end]);
+                    }
+                }
+            }
+            if !url.is_empty() {
+                hits.push(SearchHit { title, url, snippet });
+            }
+            rest = &rest[consumed..];
+        }
+    }
+    hits
+}
+
+async fn web_search(query: &str, max_results: usize) -> String {
+    let client = match reqwest::Client::builder()
+        .timeout(Duration::from_secs(20))
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => return format!("error: {e}"),
+    };
+    let mut hits = Vec::new();
+    for endpoint in [
+        "https://html.duckduckgo.com/html/",
+        "https://lite.duckduckgo.com/lite/",
+    ] {
+        match client.get(endpoint).query(&[("q", query)]).send().await {
+            Ok(resp) => {
+                let html = resp.text().await.unwrap_or_default();
+                hits = parse_ddg(&html);
+                if !hits.is_empty() {
+                    break;
+                }
+            }
+            Err(_) => continue,
+        }
+    }
+    if hits.is_empty() {
+        return format!("no results for: {query}");
+    }
+    hits.into_iter()
+        .take(max_results)
+        .enumerate()
+        .map(|(i, h)| format!("{}. {}\n   {}\n   {}", i + 1, h.title, h.url, h.snippet))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 async fn run_shell(workspace: &Path, command: &str) -> String {

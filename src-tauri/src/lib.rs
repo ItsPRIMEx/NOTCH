@@ -1,4 +1,6 @@
 mod agent;
+mod discord;
+mod mcp;
 mod tools;
 
 use std::fs;
@@ -9,6 +11,9 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
+
+use discord::DiscordConfig;
+use mcp::{McpManager, McpServerConfig};
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Settings {
@@ -64,6 +69,10 @@ pub struct AppState {
     history: Mutex<Vec<StoredMessage>>,
     notes: Mutex<Vec<Note>>,
     routines: Mutex<Vec<Routine>>,
+    mcp_servers: Mutex<Vec<McpServerConfig>>,
+    mcp: McpManager,
+    discord: Mutex<DiscordConfig>,
+    discord_task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
     busy: AtomicBool,
 }
 
@@ -128,54 +137,116 @@ fn save_routines(state: State<AppState>, routines: Vec<Routine>) -> Result<(), S
     save_json(&state.data_dir, "routines.json", &routines)
 }
 
-/// Kick off one agent turn against the shared state.
-fn start_agent(app: AppHandle, user_text: String, announce_user: bool) -> Result<(), String> {
+#[tauri::command]
+fn get_mcp_servers(state: State<AppState>) -> Vec<McpServerConfig> {
+    state.mcp_servers.lock().unwrap().clone()
+}
+
+#[tauri::command]
+async fn save_mcp_servers(state: State<'_, AppState>, servers: Vec<McpServerConfig>) -> Result<(), String> {
+    for s in &servers {
+        if s.name.trim().is_empty() || s.command.trim().is_empty() {
+            return Err("every MCP server needs a name and a command".into());
+        }
+    }
+    *state.mcp_servers.lock().unwrap() = servers.clone();
+    save_json(&state.data_dir, "mcp.json", &servers)?;
+    state.mcp.drop_all().await;
+    Ok(())
+}
+
+#[tauri::command]
+fn get_discord(state: State<AppState>) -> DiscordConfig {
+    state.discord.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn save_discord(app: AppHandle, state: State<AppState>, config: DiscordConfig) -> Result<(), String> {
+    *state.discord.lock().unwrap() = config.clone();
+    save_json(&state.data_dir, "discord.json", &config)?;
+
+    let mut slot = state.discord_task.lock().unwrap();
+    if let Some(handle) = slot.take() {
+        handle.abort();
+    }
+    if config.enabled && !config.token.trim().is_empty() {
+        let token = config.token.trim().to_string();
+        let app2 = app.clone();
+        *slot = Some(tauri::async_runtime::spawn(async move {
+            discord::run_gateway(app2, token).await;
+        }));
+    }
+    Ok(())
+}
+
+/// Run one full agent turn against shared state: guards busy, gathers MCP tools,
+/// streams events, persists history. Returns the assistant reply.
+pub(crate) async fn run_agent_turn(app: &AppHandle, user_text: String, announce_user: bool) -> Result<String, String> {
+    let text = user_text.trim().to_string();
+    if text.is_empty() {
+        return Err("empty message".into());
+    }
     let st = app.state::<AppState>();
     if st.busy.swap(true, Ordering::SeqCst) {
         return Err("NOTCH is already thinking".into());
     }
+
     let settings = st.settings.lock().unwrap().clone();
     let workspace = st.workspace.lock().unwrap().clone();
     let notes = st.notes.lock().unwrap().clone();
+    let mcp_configs = st.mcp_servers.lock().unwrap().clone();
+
+    let (mcp_tools, mcp_errors) = st.mcp.collect_tools(&mcp_configs).await;
+    for err in &mcp_errors {
+        let _ = app.emit("agent:status", format!("mcp: {err}"));
+    }
+
     let system_prompt = agent::build_system_prompt(&settings, &workspace, &notes, &st.skills_dir);
     let history = st.history.lock().unwrap().clone();
 
-    let app2 = app.clone();
-    tauri::async_runtime::spawn(async move {
-        if announce_user {
-            let _ = app2.emit("chat:user", user_text.clone());
-        }
-        let mut turn_history = history;
-        turn_history.push(StoredMessage {
-            role: "user".into(),
-            content: user_text.clone(),
-        });
-        let result = agent::run_turn(&app2, &settings, &workspace, &system_prompt, &turn_history).await;
-        let st = app2.state::<AppState>();
-        match result {
-            Ok(reply) => {
-                {
-                    let mut h = st.history.lock().unwrap();
-                    h.push(StoredMessage {
-                        role: "user".into(),
-                        content: user_text.clone(),
-                    });
-                    h.push(StoredMessage {
-                        role: "assistant".into(),
-                        content: reply.clone(),
-                    });
-                    let _ = save_json(&st.data_dir, "history.json", &*h);
-                }
-                st.busy.store(false, Ordering::SeqCst);
-                let _ = app2.emit("agent:done", reply);
-            }
-            Err(err) => {
-                st.busy.store(false, Ordering::SeqCst);
-                let _ = app2.emit("agent:error", err);
-            }
-        }
+    if announce_user {
+        let _ = app.emit("chat:user", text.clone());
+    }
+    let mut turn_history = history;
+    turn_history.push(StoredMessage {
+        role: "user".into(),
+        content: text.clone(),
     });
-    Ok(())
+
+    let result = agent::run_turn(
+        app,
+        &settings,
+        &workspace,
+        &system_prompt,
+        &turn_history,
+        &mcp_tools,
+    )
+    .await;
+
+    match result {
+        Ok(reply) => {
+            {
+                let mut h = st.history.lock().unwrap();
+                h.push(StoredMessage {
+                    role: "user".into(),
+                    content: text.clone(),
+                });
+                h.push(StoredMessage {
+                    role: "assistant".into(),
+                    content: reply.clone(),
+                });
+                let _ = save_json(&st.data_dir, "history.json", &*h);
+            }
+            st.busy.store(false, Ordering::SeqCst);
+            let _ = app.emit("agent:done", reply.clone());
+            Ok(reply)
+        }
+        Err(err) => {
+            st.busy.store(false, Ordering::SeqCst);
+            let _ = app.emit("agent:error", err.clone());
+            Err(err)
+        }
+    }
 }
 
 #[tauri::command]
@@ -184,7 +255,10 @@ fn send_message(app: AppHandle, text: String) -> Result<(), String> {
     if trimmed.is_empty() {
         return Err("empty message".into());
     }
-    start_agent(app, trimmed, false)
+    tauri::async_runtime::spawn(async move {
+        let _ = run_agent_turn(&app, trimmed, false).await;
+    });
+    Ok(())
 }
 
 /// Background scheduler: fire enabled routines when their interval elapsed.
@@ -219,7 +293,7 @@ fn spawn_scheduler(app: AppHandle) {
                     break;
                 }
                 let text = format!("[routine: {name}] {prompt}");
-                let _ = start_agent(app.clone(), text, true);
+                let _ = run_agent_turn(&app, text, true).await;
             }
         }
     });
@@ -248,6 +322,18 @@ pub fn run() {
             let history = load_json::<Vec<StoredMessage>>(&data_dir, "history.json").unwrap_or_default();
             let notes = load_json::<Vec<Note>>(&data_dir, "memory.json").unwrap_or_default();
             let routines = load_json::<Vec<Routine>>(&data_dir, "routines.json").unwrap_or_default();
+            let mcp_servers = load_json::<Vec<McpServerConfig>>(&data_dir, "mcp.json").unwrap_or_default();
+            let discord = load_json::<DiscordConfig>(&data_dir, "discord.json").unwrap_or_default();
+
+            let discord_task = if discord.enabled && !discord.token.trim().is_empty() {
+                let token = discord.token.trim().to_string();
+                let app2 = app.handle().clone();
+                Some(tauri::async_runtime::spawn(async move {
+                    discord::run_gateway(app2, token).await;
+                }))
+            } else {
+                None
+            };
 
             app.manage(AppState {
                 data_dir,
@@ -257,6 +343,10 @@ pub fn run() {
                 history: Mutex::new(history),
                 notes: Mutex::new(notes),
                 routines: Mutex::new(routines),
+                mcp_servers: Mutex::new(mcp_servers),
+                mcp: McpManager::new(),
+                discord: Mutex::new(discord),
+                discord_task: Mutex::new(discord_task),
                 busy: AtomicBool::new(false),
             });
 
@@ -274,6 +364,10 @@ pub fn run() {
             clear_history,
             get_routines,
             save_routines,
+            get_mcp_servers,
+            save_mcp_servers,
+            get_discord,
+            save_discord,
             send_message
         ])
         .run(tauri::generate_context!())

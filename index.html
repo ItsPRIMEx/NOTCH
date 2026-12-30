@@ -31,8 +31,9 @@
             <button class="send" id="send" type="submit" aria-label="Send">&#8593;</button>
           </form>
           <div class="row">
-            <button class="ghost" id="new-chat" type="button">New chat</button>
+            <button class="ghost" id="new-chat" type="button">New</button>
             <button class="ghost" id="open-routines" type="button">Routines</button>
+            <button class="ghost" id="open-mcp" type="button">MCP</button>
             <button class="ghost" id="open-settings" type="button">Settings</button>
           </div>
         </section>
@@ -68,9 +69,35 @@
             <span>Workspace folder (blank = app data workspace)</span>
             <input id="set-workspace" type="text" spellcheck="false" placeholder="C:\\Users\\you\\NOTCH-workspace" />
           </label>
+          <label>
+            <span>Discord bot token (optional connector)</span>
+            <input id="set-discord-token" type="password" spellcheck="false" placeholder="Bot token from Discord Developer Portal" />
+          </label>
+          <label class="check">
+            <input id="set-discord-enabled" type="checkbox" />
+            <span>Connect Discord — answer DMs and @mentions</span>
+          </label>
+          <p class="hint">Discord needs the Message Content intent enabled in the Developer Portal.</p>
           <div class="row">
             <button class="ghost" id="close-settings" type="button">Back</button>
             <button class="primary" id="save-settings" type="button">Save</button>
+          </div>
+        </section>
+
+        <section class="mcp" id="mcp" hidden>
+          <p class="hint">MCP servers (stdio). JSON list of { name, command, args, env, enabled }.</p>
+          <textarea id="mcp-json" spellcheck="false" rows="14" placeholder='[
+  {
+    "name": "filesystem",
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\\\Users\\\\you\\\\Documents"],
+    "enabled": true
+  }
+]'></textarea>
+          <p class="status" id="mcp-status" hidden></p>
+          <div class="row">
+            <button class="ghost" id="close-mcp" type="button">Back</button>
+            <button class="primary" id="save-mcp" type="button">Save MCP</button>
           </div>
         </section>
 

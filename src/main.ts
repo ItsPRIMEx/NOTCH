@@ -134,6 +134,27 @@ const r_every = $<HTMLInputElement>("r-every");
 const open_routines = $<HTMLButtonElement>("open-routines");
 const close_routines = $<HTMLButtonElement>("close-routines");
 const panel_el = $<HTMLElement>("panel");
+const mcp_el = $<HTMLElement>("mcp");
+const mcp_json = $<HTMLTextAreaElement>("mcp-json");
+const mcp_status = $<HTMLElement>("mcp-status");
+const open_mcp = $<HTMLButtonElement>("open-mcp");
+const close_mcp = $<HTMLButtonElement>("close-mcp");
+const save_mcp = $<HTMLButtonElement>("save-mcp");
+const set_discord_token = $<HTMLInputElement>("set-discord-token");
+const set_discord_enabled = $<HTMLInputElement>("set-discord-enabled");
+
+interface McpServerConfig {
+  name: string;
+  command: string;
+  args: string[];
+  env: Record<string, string>;
+  enabled: boolean;
+}
+
+interface DiscordConfig {
+  token: string;
+  enabled: boolean;
+}
 
 let history: StoredMessage[] = [];
 let routines: Routine[] = [];
@@ -148,10 +169,23 @@ async function resize(height: number): Promise<void> {
   }
 }
 
-function show_panel(name: "chat" | "settings" | "routines"): void {
+function show_panel(name: "chat" | "settings" | "routines" | "mcp"): void {
   panel_el.style.display = name === "chat" ? "" : "none";
   settings_el.hidden = name !== "settings";
   routines_el.hidden = name !== "routines";
+  mcp_el.hidden = name !== "mcp";
+}
+
+function set_mcp_status(text: string): void {
+  mcp_status.hidden = !text;
+  mcp_status.textContent = text;
+}
+
+async function show_mcp(): Promise<void> {
+  show_panel("mcp");
+  set_mcp_status("");
+  const servers = await invoke<McpServerConfig[]>("get_mcp_servers");
+  mcp_json.value = JSON.stringify(servers, null, 2);
 }
 
 function set_open(open: boolean): void {
@@ -174,6 +208,10 @@ function show_settings(): void {
     set_model.value = s.model;
     set_prompt.value = s.system_prompt;
     set_workspace.value = s.workspace ?? "";
+  });
+  invoke<DiscordConfig>("get_discord").then((d) => {
+    set_discord_token.value = d.token;
+    set_discord_enabled.checked = d.enabled;
   });
 }
 
@@ -357,7 +395,7 @@ async function init(): Promise<void> {
   pill.addEventListener("click", () => set_open(notch.dataset.open !== "true"));
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      if (!settings_el.hidden || !routines_el.hidden) {
+      if (!settings_el.hidden || !routines_el.hidden || !mcp_el.hidden) {
         show_panel("chat");
       } else {
         set_open(false);
@@ -405,8 +443,36 @@ async function init(): Promise<void> {
       workspace: set_workspace.value.trim(),
     };
     await invoke("save_settings", { settings });
+    const discord: DiscordConfig = {
+      token: set_discord_token.value.trim(),
+      enabled: set_discord_enabled.checked,
+    };
+    await invoke("save_discord", { config: discord });
     show_panel("chat");
     input.focus();
+  });
+
+  open_mcp.addEventListener("click", () => void show_mcp());
+  close_mcp.addEventListener("click", () => {
+    show_panel("chat");
+    input.focus();
+  });
+  save_mcp.addEventListener("click", async () => {
+    try {
+      const parsed = JSON.parse(mcp_json.value.trim() || "[]") as McpServerConfig[];
+      if (!Array.isArray(parsed)) throw new Error("top level must be an array");
+      const servers = parsed.map((s) => ({
+        name: String(s.name ?? ""),
+        command: String(s.command ?? ""),
+        args: Array.isArray(s.args) ? s.args.map(String) : [],
+        env: typeof s.env === "object" && s.env ? s.env : {},
+        enabled: s.enabled !== false,
+      }));
+      await invoke("save_mcp_servers", { servers });
+      set_mcp_status("saved");
+    } catch (err) {
+      set_mcp_status(`error: ${String(err)}`);
+    }
   });
 
   open_routines.addEventListener("click", () => void show_routines());

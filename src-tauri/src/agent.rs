@@ -4,9 +4,9 @@ use std::time::Duration;
 
 use futures_util::StreamExt;
 use serde_json::{json, Value};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
-use crate::{tools, Note, Settings, StoredMessage};
+use crate::{tools, AppState, Note, Settings, StoredMessage};
 
 const MAX_STEPS: usize = 12;
 
@@ -21,7 +21,7 @@ struct ToolCall {
 pub fn build_system_prompt(settings: &Settings, workspace: &Path, notes: &[Note], skills_dir: &Path) -> String {
     let mut out = settings.system_prompt.clone();
     out.push_str(&format!(
-        "\n\nWorkspace folder: {}\nFile tools (read_file, write_file, list_dir) and run_shell operate inside the workspace; use relative paths. Web access: web_fetch for http(s) URLs.",
+        "\n\nWorkspace folder: {}\nFile tools (read_file, write_file, list_dir) and run_shell operate inside the workspace; use relative paths. Web access: web_search for search queries, web_fetch for http(s) URLs.",
         workspace.display()
     ));
     if !notes.is_empty() {
@@ -47,8 +47,12 @@ pub async fn run_turn(
     workspace: &Path,
     system_prompt: &str,
     history: &[StoredMessage],
+    extra_tools: &[Value],
 ) -> Result<String, String> {
-    let tools = tools::tool_definitions();
+    let mut tools = tools::tool_definitions();
+    if let Some(arr) = tools.as_array_mut() {
+        arr.extend(extra_tools.iter().cloned());
+    }
     let mut messages: Vec<Value> = Vec::new();
     messages.push(json!({ "role": "system", "content": system_prompt }));
     for m in history {
@@ -79,7 +83,12 @@ pub async fn run_turn(
 
         for call in &calls {
             let _ = app.emit("agent:status", format!("running tool: {}", call.name));
-            let output = tools::execute(app, workspace, &call.name, &call.arguments).await;
+            let output = if call.name.starts_with("mcp__") {
+                let st = app.state::<AppState>();
+                st.mcp.call_tool(&call.name, &call.arguments).await
+            } else {
+                tools::execute(app, workspace, &call.name, &call.arguments).await
+            };
             messages.push(json!({
                 "role": "tool",
                 "tool_call_id": call.id,
