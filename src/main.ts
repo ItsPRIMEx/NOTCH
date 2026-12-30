@@ -393,6 +393,11 @@ async function init(): Promise<void> {
   });
 
   pill.addEventListener("click", () => set_open(notch.dataset.open !== "true"));
+  void getCurrentWindow()
+    .onFocusChanged(({ payload: focused }) => {
+      if (!focused && notch.dataset.open === "true") set_open(false);
+    })
+    .catch(() => {});
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       if (!settings_el.hidden || !routines_el.hidden || !mcp_el.hidden) {
