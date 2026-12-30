@@ -26,13 +26,39 @@ interface Routine {
 }
 
 const WIDTH = 420;
-const COLLAPSED_H = 52;
-const EXPANDED_H = 660;
+const COLLAPSED_H = 46;
+const EXPANDED_H = 700;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const notch = $<HTMLElement>("notch");
 const shell = document.querySelector<HTMLElement>(".shell")!;
+
+/** Abacus hardware-notch silhouette: concave shoulder curves meeting the top
+ *  edge, 20px rounded underside. Values mirror NOTCH_SPACING in Abacus. */
+function shell_path(w: number, h: number): string {
+  const shoulder = Math.min(12, w / 4, h / 3);
+  const bottom = Math.min(20, (w - 2 * shoulder) / 2, h - shoulder);
+  const left = shoulder;
+  const right = w - shoulder;
+  const n = (v: number) => Math.round(v * 100) / 100;
+  return (
+    `path("M 0 0 H ${n(w)} ` +
+    `C ${n(right)} 0 ${n(right)} 0 ${n(right)} ${n(shoulder)} ` +
+    `V ${n(h - bottom)} Q ${n(right)} ${n(h)} ${n(right - bottom)} ${n(h)} ` +
+    `H ${n(left + bottom)} Q ${n(left)} ${n(h)} ${n(left)} ${n(h - bottom)} ` +
+    `V ${n(shoulder)} C ${n(left)} 0 ${n(left)} 0 0 0 Z")`
+  );
+}
+
+function paint_shell(): void {
+  const rect = notch.getBoundingClientRect();
+  if (rect.width < 1 || rect.height < 1) return;
+  notch.style.clipPath = shell_path(rect.width, rect.height);
+}
+
+new ResizeObserver(paint_shell).observe(notch);
+paint_shell();
 const pill = $<HTMLButtonElement>("pill");
 const clock = $<HTMLElement>("clock");
 const dot = $<HTMLElement>("dot");
@@ -177,8 +203,8 @@ async function fit_expanded(): Promise<void> {
   fitting = true;
   try {
     await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-    const h = Math.ceil(shell.getBoundingClientRect().height + 8);
-    await resize(Math.max(160, Math.min(h, 830)));
+    const h = Math.ceil(shell.getBoundingClientRect().height + 2);
+    await resize(Math.max(160, Math.min(h, 840)));
   } finally {
     fitting = false;
   }
