@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+﻿import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import "./styles.css";
@@ -30,6 +30,9 @@ interface NotchConfig {
   quiet_enabled: boolean;
   quiet_start: string;
   quiet_end: string;
+  allow_screen: boolean;
+  allow_mouse: boolean;
+  allow_keyboard: boolean;
 }
 
 const DEFAULT_CONFIG: NotchConfig = {
@@ -51,6 +54,9 @@ const DEFAULT_CONFIG: NotchConfig = {
   quiet_enabled: false,
   quiet_start: "22:00",
   quiet_end: "07:00",
+  allow_screen: false,
+  allow_mouse: false,
+  allow_keyboard: false,
 };
 
 let config: NotchConfig = { ...DEFAULT_CONFIG };
@@ -84,7 +90,7 @@ function hex_to_rgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** Abacus hardware-notch silhouette: concave shoulder curves meeting the top
+/** Hardware-notch silhouette: concave shoulder curves meeting the top
  *  edge, rounded underside. Shoulder and radius come from NotchConfig. */
 function shell_path(w: number, h: number, shoulder_px: number, bottom_px: number): string {
   const shoulder = Math.min(shoulder_px, w / 4, h / 3);
@@ -210,7 +216,7 @@ function minutes_of(hhmm: string): number {
   return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
 }
 
-/** Abacus-style quiet hours: returns the end label while currently quiet. */
+/** Quiet hours: returns the end label while currently quiet. */
 function quiet_end_now(): string | null {
   if (!config.quiet_enabled) return null;
   const start = minutes_of(config.quiet_start);
@@ -222,7 +228,7 @@ function quiet_end_now(): string | null {
   return quiet ? config.quiet_end : null;
 }
 
-/** Presenter routes imported from the Abacus notch: idle | working | done | failed | quiet. */
+/** Status routes: idle | working | done | failed | quiet. */
 function present(next: Route, hold_ms?: number): void {
   if (route_timer !== undefined) {
     window.clearTimeout(route_timer);
@@ -249,7 +255,7 @@ function present(next: Route, hold_ms?: number): void {
   }
 }
 
-/** Per-thread drafts (ported from Abacus NotchDrafts): 10 min TTL, capped at 100. */
+/** Per-thread drafts (per-thread drafts): 10 min TTL, capped at 100. */
 function load_drafts(): Record<string, DraftEntry> {
   try {
     const raw = localStorage.getItem(DRAFTS_KEY);

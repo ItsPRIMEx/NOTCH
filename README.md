@@ -1,13 +1,13 @@
-# NOTCH
+﻿# NOTCH
 
 <img src="brand/notch-logo.svg" width="104" alt="NOTCH logo">
 
-Personal AI agent bot that lives in a notch at the top of your screen. Built with Tauri 2 (Rust) and TypeScript (Vite), shaped after the AbacusAI Bot architecture.
+Personal AI agent bot that lives in a notch at the top of your screen. Built with Tauri 2 (Rust) and TypeScript (Vite).
 
 ## Features
 
-- **Notch UI** — transparent, frameless, always-on-top notch parked top-center with the Abacus silhouette (concave shoulders, rounded underside, pure black surface). Click to open the chat panel; Esc collapses it.
-- **Status routes** — the collapsed bar reflects the Abacus presenter states: idle (dot + clock), working (animated wave bars), done (check), failed (cross) and quiet (moon + "Quiet until HH:MM").
+- **Notch UI** — transparent, frameless, always-on-top notch parked top-center with a hardware-notch silhouette (concave shoulders, rounded underside, pure black surface). Click to open the chat panel; Esc collapses it.
+- **Status routes** — the collapsed bar reflects the status states: idle (dot + clock), working (animated wave bars), done (check), failed (cross) and quiet (moon + "Quiet until HH:MM").
 - **Settings app** — separate window (opened from the notch's Settings button) with live preview and auto-save for window behavior, geometry, background/opacity/accent, bar elements, quiet hours, provider, workspace, Discord and MCP.
 - **Threads** — multiple conversations, each with its own context; switch, create or delete from the Chats panel. Per-thread drafts survive switching (10 min TTL, capped at 100).
 - **Quiet hours** — optional window where the bar stays calm and shows the quiet end time.
@@ -21,6 +21,8 @@ Personal AI agent bot that lives in a notch at the top of your screen. Built wit
   - `remember` / `recall` / `forget` — durable memory notes, injected into the system prompt
   - `read_skill` — load a `SKILL.md` skill into context
   - `mcp__<server>__<tool>` — every tool from connected MCP servers
+  - **Computer use (opt-in)** — `screenshot` (see the screen), `mouse_move` / `mouse_click` / `mouse_scroll`, and `type_text` / `press_key` / `hotkey`. Off by default; each capability is only exposed to the model and only executes while its switch is enabled in Settings → General → Permissions. Turning a switch off removes the tool immediately, and Reset always restores all three to off.
+- **Permissions UI** — Settings → General → Permissions has separate switches for screen vision, mouse control and keyboard control, saved to `notch.json` (`allow_screen`, `allow_mouse`, `allow_keyboard`).
 - **MCP servers (stdio)** — edit the JSON list in the MCP panel (`name`, `command`, `args`, `env`, `enabled`); servers are spawned lazily, initialized per MCP JSON-RPC, and their tools are offered to the model each turn.
 - **Discord connector** — bot token + enable switch in Settings. Answers DMs and `@mentions` in guild channels through the same agent (needs Message Content intent enabled in the Discord Developer Portal).
 - **Workspace** — every file and shell tool is scoped to the workspace folder (default: app data `workspace/`, configurable in Settings).

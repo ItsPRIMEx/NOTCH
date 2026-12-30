@@ -248,6 +248,16 @@ pub async fn execute(app: &AppHandle, workspace: &Path, name: &str, raw_args: &s
     let args: Value = serde_json::from_str(raw_args).unwrap_or_else(|_| json!({}));
     let arg = |key: &str| args.get(key).and_then(|x| x.as_str()).unwrap_or("").to_string();
 
+    // Computer-use tools re-check the live Settings permissions on every call.
+    if crate::computer::is_computer_tool(name) {
+        let perms = {
+            let st = app.state::<AppState>();
+            let cfg = st.notch_config.lock().unwrap();
+            cfg.computer_perms()
+        };
+        return crate::computer::execute(name, &args, &perms);
+    }
+
     match name {
         "get_time" => chrono::Local::now()
             .format("%A, %d %B %Y %H:%M:%S %Z")

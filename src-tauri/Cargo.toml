@@ -21,3 +21,5 @@ futures-util = "0.3"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 tokio = { version = "1", features = ["time", "process", "macros"] }
 tokio-tungstenite = { version = "0.24", features = ["connect", "native-tls"] }
+base64 = "0.22"
+png = "0.18"

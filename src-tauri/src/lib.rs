@@ -1,4 +1,5 @@
 mod agent;
+mod computer;
 mod discord;
 mod mcp;
 mod tools;
@@ -77,6 +78,13 @@ pub struct NotchConfig {
     pub quiet_start: String,
     #[serde(default = "d_quiet_end")]
     pub quiet_end: String,
+    /// Computer-use permissions. Off unless explicitly enabled in Settings.
+    #[serde(default)]
+    pub allow_screen: bool,
+    #[serde(default)]
+    pub allow_mouse: bool,
+    #[serde(default)]
+    pub allow_keyboard: bool,
 }
 
 fn d_true() -> bool { true }
@@ -113,6 +121,19 @@ impl Default for NotchConfig {
             quiet_enabled: false,
             quiet_start: d_quiet_start(),
             quiet_end: d_quiet_end(),
+            allow_screen: false,
+            allow_mouse: false,
+            allow_keyboard: false,
+        }
+    }
+}
+
+impl NotchConfig {
+    pub fn computer_perms(&self) -> computer::ComputerPerms {
+        computer::ComputerPerms {
+            screen: self.allow_screen,
+            mouse: self.allow_mouse,
+            keyboard: self.allow_keyboard,
         }
     }
 }
@@ -602,7 +623,11 @@ pub(crate) async fn run_agent_turn(app: &AppHandle, user_text: String, announce_
         let _ = app.emit("agent:status", format!("mcp: {err}"));
     }
 
-    let system_prompt = agent::build_system_prompt(&settings, &workspace, &notes, &st.skills_dir);
+    let (max_steps, perms) = {
+        let cfg = st.notch_config.lock().unwrap();
+        (cfg.max_steps as usize, cfg.computer_perms())
+    };
+    let system_prompt = agent::build_system_prompt(&settings, &workspace, &notes, &st.skills_dir, &perms);
     let history = {
         let store = st.threads.lock().unwrap();
         store
@@ -620,7 +645,6 @@ pub(crate) async fn run_agent_turn(app: &AppHandle, user_text: String, announce_
         content: text.clone(),
     });
 
-    let max_steps = st.notch_config.lock().unwrap().max_steps as usize;
     let result = agent::run_turn(
         app,
         &settings,
@@ -629,6 +653,7 @@ pub(crate) async fn run_agent_turn(app: &AppHandle, user_text: String, announce_
         &turn_history,
         &mcp_tools,
         max_steps,
+        perms,
     )
     .await;
 

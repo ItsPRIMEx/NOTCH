@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   color-scheme: dark;
   --bg: #050506;
   --surface: #101013;
@@ -41,7 +41,7 @@ body {
   filter: none;
 }
 
-/* Abacus-style notch silhouette: flush with the top edge, wide concave
+/* Hardware-notch silhouette: flush with the top edge, wide concave
    shoulders curving into the sides, rounded underside. The exact path is
    applied at runtime (shell_path in main.ts). All geometry/colors are driven
    by NotchConfig from the Settings app. */
@@ -265,7 +265,7 @@ body {
   white-space: nowrap;
 }
 
-/* Abacus presenter routes: non-idle states replace dot/clock with a status pill. */
+/* Status routes: non-idle states replace dot/clock with a status pill. */
 .notch:not([data-route="idle"]) .dot,
 .notch:not([data-route="idle"]) .clock {
   display: none;
@@ -311,7 +311,7 @@ body {
   color: #c7d2fe;
 }
 
-/* Wave bars ported from Abacus notch.css. */
+/* Wave bars. */
 .wave {
   align-items: center;
   gap: 3px;

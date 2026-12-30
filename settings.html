@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -99,7 +99,7 @@
             <div class="card">
               <div class="card-head">
                 <h2>Quiet hours</h2>
-                <p>Imported from Abacus: while quiet, the collapsed bar shows "Quiet until …" instead of the clock.</p>
+                <p>While quiet, the collapsed bar shows "Quiet until …" instead of the clock.</p>
               </div>
               <div class="row">
                 <div class="row-text">
@@ -126,8 +126,36 @@
 
             <div class="card">
               <div class="card-head">
+                <h2>Permissions</h2>
+                <p>Computer use is off unless you turn it on here. NOTCH can only see the screen or control the mouse and keyboard while the matching switch is enabled, and the tools are removed from the model as soon as you turn them off.</p>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <strong>See the screen</strong>
+                  <span>Lets NOTCH take screenshots of your desktop when it needs to look.</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="tgl-allow-screen" /><i></i></label>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <strong>Control the mouse</strong>
+                  <span>Lets NOTCH move the cursor, click and scroll on your desktop.</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="tgl-allow-mouse" /><i></i></label>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <strong>Control the keyboard</strong>
+                  <span>Lets NOTCH type text and press keys or hotkeys in the focused window.</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="tgl-allow-keyboard" /><i></i></label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
                 <h2>Reset</h2>
-                <p>Restore the notch geometry, colors and behavior to defaults.</p>
+                <p>Restore the notch geometry, colors and behavior to defaults. Computer-use permissions are always reset to off.</p>
               </div>
               <button type="button" class="btn" id="btn-reset-config">Reset appearance &amp; behavior</button>
             </div>

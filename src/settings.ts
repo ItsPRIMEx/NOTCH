@@ -20,6 +20,9 @@ interface NotchConfig {
   quiet_enabled: boolean;
   quiet_start: string;
   quiet_end: string;
+  allow_screen: boolean;
+  allow_mouse: boolean;
+  allow_keyboard: boolean;
 }
 
 interface Settings {
@@ -219,6 +222,9 @@ function read_config(): NotchConfig {
     quiet_enabled: checked("tgl-quiet-enabled"),
     quiet_start: $<HTMLInputElement>("inp-quiet-start").value || cfg.quiet_start,
     quiet_end: $<HTMLInputElement>("inp-quiet-end").value || cfg.quiet_end,
+    allow_screen: checked("tgl-allow-screen"),
+    allow_mouse: checked("tgl-allow-mouse"),
+    allow_keyboard: checked("tgl-allow-keyboard"),
   };
 }
 
@@ -260,6 +266,10 @@ function write_config_to_controls(): void {
   $<HTMLInputElement>("tgl-quiet-enabled").checked = cfg.quiet_enabled;
   $<HTMLInputElement>("inp-quiet-start").value = cfg.quiet_start;
   $<HTMLInputElement>("inp-quiet-end").value = cfg.quiet_end;
+
+  $<HTMLInputElement>("tgl-allow-screen").checked = cfg.allow_screen;
+  $<HTMLInputElement>("tgl-allow-mouse").checked = cfg.allow_mouse;
+  $<HTMLInputElement>("tgl-allow-keyboard").checked = cfg.allow_keyboard;
 }
 
 function write_outputs(): void {
@@ -476,6 +486,9 @@ function bind_events(): void {
     "tgl-quiet-enabled",
     "inp-quiet-start",
     "inp-quiet-end",
+    "tgl-allow-screen",
+    "tgl-allow-mouse",
+    "tgl-allow-keyboard",
   ]) {
     $(id).addEventListener("input", on_config_change);
     $(id).addEventListener("change", on_config_change);

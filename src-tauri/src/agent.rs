@@ -6,6 +6,7 @@ use futures_util::StreamExt;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::computer::{self, ComputerPerms};
 use crate::{tools, AppState, Note, Settings, StoredMessage};
 
 pub const DEFAULT_MAX_STEPS: usize = 12;
@@ -18,12 +19,30 @@ struct ToolCall {
 }
 
 /// The full system prompt: user prompt + workspace + memory + skill index.
-pub fn build_system_prompt(settings: &Settings, workspace: &Path, notes: &[Note], skills_dir: &Path) -> String {
+pub fn build_system_prompt(
+    settings: &Settings,
+    workspace: &Path,
+    notes: &[Note],
+    skills_dir: &Path,
+    perms: &ComputerPerms,
+) -> String {
     let mut out = settings.system_prompt.clone();
     out.push_str(&format!(
         "\n\nWorkspace folder: {}\nFile tools (read_file, write_file, list_dir) and run_shell operate inside the workspace; use relative paths. Web access: web_search for search queries, web_fetch for http(s) URLs.",
         workspace.display()
     ));
+    if perms.screen {
+        out.push_str("\nScreen vision is enabled by the user: call screenshot to see the current screen. A screenshot is attached to the conversation right after the tool returns, so only call it when you need to look (before clicking, or when the user asks what is on screen).");
+    }
+    if perms.mouse {
+        out.push_str("\nMouse control is enabled by the user: mouse_move(x, y), mouse_click(x, y, button, clicks) and mouse_scroll work on absolute screen pixels. Take a screenshot first when you need to locate a target precisely.");
+    }
+    if perms.keyboard {
+        out.push_str("\nKeyboard control is enabled by the user: type_text(text), press_key(key) and hotkey(keys) send real key events to the focused window. Make sure the right window has focus first.");
+    }
+    if !perms.screen && !perms.mouse && !perms.keyboard {
+        out.push_str("\nComputer use is disabled: you cannot see the screen or control the mouse or keyboard unless the user enables permissions in Settings.");
+    }
     if !notes.is_empty() {
         out.push_str("\n\n## Saved memory\nThe user's durable notes. Use remember to add, recall to search, forget to remove.\n");
         for note in notes.iter().take(80) {
@@ -49,10 +68,12 @@ pub async fn run_turn(
     history: &[StoredMessage],
     extra_tools: &[Value],
     max_steps: usize,
+    perms: ComputerPerms,
 ) -> Result<String, String> {
     let max_steps = max_steps.clamp(1, 64);
     let mut tools = tools::tool_definitions();
     if let Some(arr) = tools.as_array_mut() {
+        arr.extend(computer::tool_definitions(&perms));
         arr.extend(extra_tools.iter().cloned());
     }
     let mut messages: Vec<Value> = Vec::new();
@@ -83,19 +104,51 @@ pub async fn run_turn(
             "tool_calls": tool_calls
         }));
 
+        let mut screenshots: Vec<Value> = Vec::new();
         for call in &calls {
             let _ = app.emit("agent:status", format!("running tool: {}", call.name));
-            let output = if call.name.starts_with("mcp__") {
+            let raw = if call.name.starts_with("mcp__") {
                 let st = app.state::<AppState>();
                 st.mcp.call_tool(&call.name, &call.arguments).await
             } else {
                 tools::execute(app, workspace, &call.name, &call.arguments).await
+            };
+            // The screenshot tool returns PNG base64; keep it out of the tool
+            // message text and attach it as a vision input instead.
+            let output = if call.name == "screenshot" && raw.contains("\"png_base64\"") {
+                match serde_json::from_str::<Value>(&raw) {
+                    Ok(v) => match v.get("png_base64").and_then(|x| x.as_str()) {
+                        Some(png) => {
+                            let w = v.get("width").and_then(|x| x.as_u64()).unwrap_or(0);
+                            let h = v.get("height").and_then(|x| x.as_u64()).unwrap_or(0);
+                            screenshots.push(json!({
+                                "type": "image_url",
+                                "image_url": { "url": format!("data:image/png;base64,{png}") }
+                            }));
+                            format!(
+                                "Screenshot captured ({w}x{h}). The image is attached in the next user message."
+                            )
+                        }
+                        None => raw.clone(),
+                    },
+                    Err(_) => raw.clone(),
+                }
+            } else {
+                raw.clone()
             };
             messages.push(json!({
                 "role": "tool",
                 "tool_call_id": call.id,
                 "content": output
             }));
+        }
+        if !screenshots.is_empty() {
+            let mut parts = vec![json!({
+                "type": "text",
+                "text": "Screenshot from the screenshot tool. Use it to answer the user and to choose the next action."
+            })];
+            parts.extend(screenshots);
+            messages.push(json!({ "role": "user", "content": parts }));
         }
         let _ = app.emit("agent:status", "");
     }
