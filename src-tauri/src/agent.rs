@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::{tools, AppState, Note, Settings, StoredMessage};
 
-const MAX_STEPS: usize = 12;
+pub const DEFAULT_MAX_STEPS: usize = 12;
 
 #[derive(Clone, Default)]
 struct ToolCall {
@@ -48,7 +48,9 @@ pub async fn run_turn(
     system_prompt: &str,
     history: &[StoredMessage],
     extra_tools: &[Value],
+    max_steps: usize,
 ) -> Result<String, String> {
+    let max_steps = max_steps.clamp(1, 64);
     let mut tools = tools::tool_definitions();
     if let Some(arr) = tools.as_array_mut() {
         arr.extend(extra_tools.iter().cloned());
@@ -59,7 +61,7 @@ pub async fn run_turn(
         messages.push(json!({ "role": m.role, "content": m.content }));
     }
 
-    for _ in 0..MAX_STEPS {
+    for _ in 0..max_steps {
         let (text, calls) = stream_completion(app, settings, &messages, &tools).await?;
         if calls.is_empty() {
             return Ok(text);
@@ -98,7 +100,7 @@ pub async fn run_turn(
         let _ = app.emit("agent:status", "");
     }
 
-    Err(format!("agent loop stopped after {MAX_STEPS} steps"))
+    Err(format!("agent loop stopped after {max_steps} steps"))
 }
 
 async fn stream_completion(

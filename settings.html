@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <title>NOTCH Settings</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <img class="brand-logo" src="/logo.svg" alt="" />
+          <div class="brand-text">
+            <strong>NOTCH</strong>
+            <span>Settings</span>
+          </div>
+        </div>
+
+        <nav class="nav" id="nav">
+          <button type="button" class="nav-item active" data-tab="general">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /><circle cx="12" cy="12" r="3.2" /></svg>
+            General
+          </button>
+          <button type="button" class="nav-item" data-tab="appearance">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5Z" /><path d="M8 21h8M12 17v4" /></svg>
+            Appearance
+          </button>
+          <button type="button" class="nav-item" data-tab="provider">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.4L20 10l-5.8 1.6L12 17l-2.2-5.4L4 10l5.8-1.6L12 3Z" /><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8L19 17Z" /></svg>
+            AI Provider
+          </button>
+          <button type="button" class="nav-item" data-tab="integrations">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H6a4 4 0 0 0 0 8h3M15 7h3a4 4 0 0 1 0 8h-3M8 11h8" /></svg>
+            Integrations
+          </button>
+          <button type="button" class="nav-item" data-tab="data">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="2.5" /><path d="M5 5.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6M5 11.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6" /></svg>
+            Data &amp; About
+          </button>
+        </nav>
+
+        <div class="side-foot">
+          <button type="button" class="side-btn" id="open-data">Open data folder</button>
+          <span class="version">NOTCH <span id="app-version">0.4.0</span></span>
+        </div>
+      </aside>
+
+      <main class="content">
+        <header class="topbar">
+          <div>
+            <h1 id="tab-title">General</h1>
+            <p id="tab-sub">Window behavior and agent limits.</p>
+          </div>
+          <span class="save-state" id="save-state">All changes saved</span>
+        </header>
+
+        <div class="scroll" id="scroll">
+          <!-- GENERAL -->
+          <section class="panel" data-panel="general">
+            <div class="card">
+              <div class="card-head">
+                <h2>Window behavior</h2>
+                <p>How the notch sits on your desktop.</p>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <strong>Always on top</strong>
+                  <span>Keep the notch above every other window.</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="tgl-always-on-top" /><i></i></label>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <strong>Collapse when it loses focus</strong>
+                  <span>Tuck back into the bar when you click another window.</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="tgl-collapse-blur" /><i></i></label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Agent</h2>
+                <p>Controls for the built-in tool loop.</p>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <strong>Max tool steps per reply</strong>
+                  <span>How many tool calls NOTCH may chain before it must answer.</span>
+                </div>
+                <div class="ctl-inline">
+                  <input type="range" id="rng-max-steps" min="1" max="32" step="1" />
+                  <output id="out-max-steps">12</output>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Quiet hours</h2>
+                <p>Imported from Abacus: while quiet, the collapsed bar shows "Quiet until …" instead of the clock.</p>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <strong>Enable quiet hours</strong>
+                  <span>Wind-down window that keeps the bar calm.</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="tgl-quiet-enabled" /><i></i></label>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <strong>From</strong>
+                  <span>Start of the quiet window.</span>
+                </div>
+                <input type="time" id="inp-quiet-start" class="time-input" value="22:00" />
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <strong>Until</strong>
+                  <span>End of the quiet window (wraps past midnight).</span>
+                </div>
+                <input type="time" id="inp-quiet-end" class="time-input" value="07:00" />
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Reset</h2>
+                <p>Restore the notch geometry, colors and behavior to defaults.</p>
+              </div>
+              <button type="button" class="btn" id="btn-reset-config">Reset appearance &amp; behavior</button>
+            </div>
+          </section>
+
+          <!-- APPEARANCE -->
+          <section class="panel" data-panel="appearance" hidden>
+            <div class="card preview-card">
+              <div class="card-head">
+                <h2>Live preview</h2>
+                <p>The actual silhouette, colors and bar content rendered from these settings.</p>
+              </div>
+              <div class="preview-stage">
+                <div class="preview-wrap">
+                  <div class="preview-notch" id="pv-collapsed">
+                    <img src="/logo.svg" alt="" class="pv-logo" />
+                    <span class="pv-dot" id="pv-dot-1"></span>
+                    <span class="pv-clock" id="pv-clock-1">12:00</span>
+                  </div>
+                  <span class="preview-cap">Collapsed</span>
+                </div>
+                <div class="preview-wrap">
+                  <div class="preview-notch preview-expanded" id="pv-expanded">
+                    <div class="pv-bar">
+                      <img src="/logo.svg" alt="" class="pv-logo" />
+                      <span class="pv-dot" id="pv-dot-2"></span>
+                      <span class="pv-clock" id="pv-clock-2">12:00</span>
+                    </div>
+                    <div class="pv-body">
+                      <div class="pv-line w80"></div>
+                      <div class="pv-line w60"></div>
+                      <div class="pv-line w70"></div>
+                      <div class="pv-composer"><span></span></div>
+                    </div>
+                  </div>
+                  <span class="preview-cap">Expanded</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Geometry</h2>
+                <p>Shape and size of the notch in both states.</p>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Collapsed width</strong><span>Pill size when closed.</span></div>
+                <div class="ctl-inline">
+                  <input type="range" id="rng-collapsed-width" min="150" max="420" step="1" />
+                  <output id="out-collapsed-width">264</output>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Expanded width</strong><span>Panel size when open.</span></div>
+                <div class="ctl-inline">
+                  <input type="range" id="rng-expanded-width" min="200" max="420" step="1" />
+                  <output id="out-expanded-width">360</output>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Bar height</strong><span>Height of the top pill bar.</span></div>
+                <div class="ctl-inline">
+                  <input type="range" id="rng-bar-height" min="34" max="72" step="1" />
+                  <output id="out-bar-height">46</output>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Shoulder curve</strong><span>Concave flare where the notch meets the screen edge.</span></div>
+                <div class="ctl-inline">
+                  <input type="range" id="rng-shoulder" min="0" max="28" step="1" />
+                  <output id="out-shoulder">12</output>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Bottom corner radius</strong><span>Roundness of the underside corners.</span></div>
+                <div class="ctl-inline">
+                  <input type="range" id="rng-bottom-radius" min="0" max="40" step="1" />
+                  <output id="out-bottom-radius">20</output>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Color &amp; surface</h2>
+                <p>Background, translucency and accent used across the notch.</p>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Background</strong><span>Base color of the notch surface.</span></div>
+                <div class="ctl-inline">
+                  <input type="color" id="col-background" value="#000000" />
+                  <input type="text" class="hex" id="txt-background" spellcheck="false" maxlength="7" value="#000000" />
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Panel opacity</strong><span>Lower values let the desktop show through.</span></div>
+                <div class="ctl-inline">
+                  <input type="range" id="rng-opacity" min="50" max="100" step="1" />
+                  <output id="out-opacity">100%</output>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Accent color</strong><span>Status dot, send button and focus glow.</span></div>
+                <div class="ctl-inline">
+                  <input type="color" id="col-accent" value="#4ade80" />
+                  <input type="text" class="hex" id="txt-accent" spellcheck="false" maxlength="7" value="#4ade80" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Bar elements</h2>
+                <p>What shows in the collapsed bar and how it reacts on hover.</p>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Show clock</strong><span>Current time next to the logo.</span></div>
+                <label class="switch"><input type="checkbox" id="tgl-clock" /><i></i></label>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Show status dot</strong><span>Pulses while NOTCH is thinking.</span></div>
+                <label class="switch"><input type="checkbox" id="tgl-dot" /><i></i></label>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Mascot hover animation</strong><span>Swap the logo for the animated puppet on hover.</span></div>
+                <label class="switch"><input type="checkbox" id="tgl-mascot" /><i></i></label>
+              </div>
+              <div class="row">
+                <div class="row-text"><strong>Drop shadow</strong><span>Soft shadow under the notch silhouette.</span></div>
+                <label class="switch"><input type="checkbox" id="tgl-shadow" /><i></i></label>
+              </div>
+            </div>
+          </section>
+
+          <!-- PROVIDER -->
+          <section class="panel" data-panel="provider" hidden>
+            <div class="card">
+              <div class="card-head">
+                <h2>Provider preset</h2>
+                <p>Token-only presets. Pick one, then paste your API key.</p>
+              </div>
+              <div class="chips" id="provider-chips">
+                <button type="button" class="chip" data-provider="openrouter">OpenRouter</button>
+                <button type="button" class="chip" data-provider="groq">Groq</button>
+                <button type="button" class="chip" data-provider="gemini">Gemini</button>
+                <button type="button" class="chip" data-provider="custom">Custom</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Connection</h2>
+                <p>Any OpenAI-compatible <code>/chat/completions</code> endpoint works.</p>
+              </div>
+              <label class="field">
+                <span>Base URL</span>
+                <input type="text" id="inp-base" spellcheck="false" placeholder="https://openrouter.ai/api/v1" />
+              </label>
+              <label class="field">
+                <span>API key</span>
+                <div class="input-row">
+                  <input type="password" id="inp-key" spellcheck="false" placeholder="sk-or-v1-..." />
+                  <button type="button" class="btn small" id="btn-reveal-key">Show</button>
+                </div>
+                <small>Stored locally in <code>%APPDATA%\com.primex.notch\settings.json</code>.</small>
+              </label>
+              <label class="field">
+                <span>Model</span>
+                <input type="text" id="inp-model" spellcheck="false" list="dl-models" placeholder="openrouter/auto" />
+                <datalist id="dl-models"></datalist>
+              </label>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Behavior</h2>
+                <p>Persona and file scope for the agent.</p>
+              </div>
+              <label class="field">
+                <span>System prompt</span>
+                <textarea id="inp-prompt" rows="4" spellcheck="false"></textarea>
+              </label>
+              <label class="field">
+                <span>Workspace folder</span>
+                <input type="text" id="inp-workspace" spellcheck="false" placeholder="Blank = app data workspace" />
+                <small>File and shell tools are scoped to this folder.</small>
+              </label>
+            </div>
+          </section>
+
+          <!-- INTEGRATIONS -->
+          <section class="panel" data-panel="integrations" hidden>
+            <div class="card">
+              <div class="card-head">
+                <h2>Discord</h2>
+                <p>Answer DMs and @mentions through a Discord bot.</p>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <strong>Connect Discord</strong>
+                  <span>Runs the gateway client while a token is set.</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="tgl-discord" /><i></i></label>
+              </div>
+              <label class="field">
+                <span>Bot token</span>
+                <input type="password" id="inp-discord-token" spellcheck="false" placeholder="Bot token from Discord Developer Portal" />
+                <small>Enable the Message Content intent in the Developer Portal.</small>
+              </label>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>MCP servers</h2>
+                <p>Stdio servers exposed to the agent as <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>.</p>
+              </div>
+              <label class="field">
+                <span>Server list (JSON)</span>
+                <textarea id="mcp-json" rows="12" spellcheck="false"></textarea>
+              </label>
+              <div class="btn-row">
+                <button type="button" class="btn" id="btn-mcp-reload">Reload</button>
+                <button type="button" class="btn primary" id="btn-mcp-save">Save MCP servers</button>
+                <span class="status" id="mcp-status" hidden></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- DATA -->
+          <section class="panel" data-panel="data" hidden>
+            <div class="stat-grid">
+              <div class="stat">
+                <span class="stat-label">Active chat messages</span>
+                <strong id="stat-history">-</strong>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Memory notes</span>
+                <strong id="stat-notes">-</strong>
+              </div>
+              <div class="stat wide">
+                <span class="stat-label">Data folder</span>
+                <code id="stat-path">-</code>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Storage</h2>
+                <p>Stored locally under <code>%APPDATA%\com.primex.notch</code>.</p>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn" id="btn-open-data2">Open data folder</button>
+                <button type="button" class="btn danger" id="btn-clear-history">Clear chat history</button>
+                <button type="button" class="btn danger" id="btn-clear-notes">Clear memory notes</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Reset everything</h2>
+                <p>Restores notch appearance/behavior, provider and Discord settings to defaults. History and memory are kept.</p>
+              </div>
+              <button type="button" class="btn danger" id="btn-reset-all">Reset all settings</button>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>About</h2>
+                <p>NOTCH — a private-room AI agent that lives in your top notch.</p>
+              </div>
+              <div class="about-grid">
+                <span>Version</span><strong>0.4.0</strong>
+                <span>Repository</span><strong>github.com/ItsPRIMEx/NOTCH</strong>
+                <span>Stack</span><strong>Tauri 2 · Rust · Vite · TypeScript</strong>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+    <script type="module" src="/src/settings.ts"></script>
+  </body>
+</html>

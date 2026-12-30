@@ -50,7 +50,14 @@
                 </g>
               </svg>
             </span>
-            <span class="dot" id="dot"></span>
+            <span class="state" id="state" data-state="idle">
+              <span class="dot" id="dot"></span>
+              <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <svg class="state-icon done" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.5l3 3 6.6-7.2" /></svg>
+              <svg class="state-icon failed" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6" /></svg>
+              <svg class="state-icon quiet" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.8 10.1A5.7 5.7 0 0 1 5.9 3.2a5.7 5.7 0 1 0 6.9 6.9Z" /></svg>
+              <span class="state-label" id="state-label"></span>
+            </span>
             <span class="clock" id="clock">--:--</span>
           </button>
         </header>
@@ -106,56 +113,21 @@
             <button class="send" id="send" type="submit" aria-label="Send">&#8593;</button>
           </form>
           <div class="row">
-            <button class="ghost" id="new-chat" type="button">New</button>
+            <button class="ghost" id="open-threads" type="button">Chats</button>
             <button class="ghost" id="open-routines" type="button">Routines</button>
             <button class="ghost" id="open-mcp" type="button">MCP</button>
             <button class="ghost" id="open-settings" type="button">Settings</button>
           </div>
         </section>
 
-        <section class="settings" id="settings" hidden>
-          <label>
-            <span>Provider</span>
-            <select id="set-provider">
-              <option value="openrouter">OpenRouter</option>
-              <option value="groq">Groq</option>
-              <option value="gemini">Gemini</option>
-              <option value="custom">Custom (OpenAI-compatible)</option>
-            </select>
-          </label>
-          <label>
-            <span>Provider base URL</span>
-            <input id="set-base" type="text" spellcheck="false" placeholder="https://openrouter.ai/api/v1" />
-          </label>
-          <label>
-            <span>API key</span>
-            <input id="set-key" type="password" spellcheck="false" placeholder="sk-or-... / gsk_... / AIza..." />
-          </label>
-          <label>
-            <span>Model</span>
-            <input id="set-model" type="text" spellcheck="false" list="model-list" placeholder="openrouter/auto" />
-            <datalist id="model-list"></datalist>
-          </label>
-          <label>
-            <span>System prompt</span>
-            <textarea id="set-prompt" rows="3" spellcheck="false"></textarea>
-          </label>
-          <label>
-            <span>Workspace folder (blank = app data workspace)</span>
-            <input id="set-workspace" type="text" spellcheck="false" placeholder="C:\\Users\\you\\NOTCH-workspace" />
-          </label>
-          <label>
-            <span>Discord bot token (optional connector)</span>
-            <input id="set-discord-token" type="password" spellcheck="false" placeholder="Bot token from Discord Developer Portal" />
-          </label>
-          <label class="check">
-            <input id="set-discord-enabled" type="checkbox" />
-            <span>Connect Discord — answer DMs and @mentions</span>
-          </label>
-          <p class="hint">Discord needs the Message Content intent enabled in the Developer Portal.</p>
+        <section class="threads" id="threads" hidden>
+          <div class="threads-top">
+            <p class="hint">Threads keep their own context. Memory and routines are shared.</p>
+            <button class="primary" id="thread-new" type="button">+ New chat</button>
+          </div>
+          <div class="thread-list" id="thread-list"></div>
           <div class="row">
-            <button class="ghost" id="close-settings" type="button">Back</button>
-            <button class="primary" id="save-settings" type="button">Save</button>
+            <button class="ghost" id="close-threads" type="button">Back</button>
           </div>
         </section>
 

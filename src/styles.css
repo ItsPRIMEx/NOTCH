@@ -37,12 +37,17 @@ body {
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.24));
 }
 
+.shell.no-shadow {
+  filter: none;
+}
+
 /* Abacus-style notch silhouette: flush with the top edge, wide concave
    shoulders curving into the sides, rounded underside. The exact path is
-   applied at runtime (shellPath in main.ts); pure black, no border. */
+   applied at runtime (shell_path in main.ts). All geometry/colors are driven
+   by NotchConfig from the Settings app. */
 .notch {
-  width: 360px;
-  background: #000;
+  width: var(--expanded-w, 360px);
+  background: var(--notch-bg, #000);
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -51,12 +56,29 @@ body {
 }
 
 .notch[data-open="false"] {
-  width: 264px;
+  width: var(--collapsed-w, 264px);
+}
+
+.notch.hide-clock .clock,
+.notch.hide-dot .dot {
+  display: none;
+}
+
+.notch.no-mascot-hover .pill:hover .mascot .logo,
+.notch.no-mascot-hover .pill:hover .dot,
+.notch.no-mascot-hover .pill:hover .clock {
+  opacity: 1;
+  transform: none;
+}
+
+.notch.no-mascot-hover .pill:hover .mascot .puppet {
+  opacity: 0;
+  transform: scale(0.4) rotate(-18deg);
 }
 
 /* collapsed: only the bar exists — no clipped panel leaking under it */
 .notch[data-open="false"] .panel,
-.notch[data-open="false"] .settings,
+.notch[data-open="false"] .threads,
 .notch[data-open="false"] .routines,
 .notch[data-open="false"] .mcp {
   display: none;
@@ -73,7 +95,7 @@ body {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  height: 46px;
+  height: var(--bar-h, 46px);
   padding: 8px 12px 10px;
   border: 0;
   background: transparent;
@@ -213,12 +235,141 @@ body {
   }
 }
 
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.state .wave,
+.state .state-icon {
+  display: none;
+}
+
+.state-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+
+.state-label {
+  display: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Abacus presenter routes: non-idle states replace dot/clock with a status pill. */
+.notch:not([data-route="idle"]) .dot,
+.notch:not([data-route="idle"]) .clock {
+  display: none;
+}
+
+.state[data-state="working"] .wave {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.state[data-state="done"] .state-icon.done {
+  display: block;
+  stroke: var(--accent);
+}
+
+.state[data-state="failed"] .state-icon.failed {
+  display: block;
+  stroke: #ff8585;
+}
+
+.state[data-state="quiet"] .state-icon.quiet {
+  display: block;
+  stroke: #c7d2fe;
+}
+
+.state[data-state="working"] .state-label,
+.state[data-state="done"] .state-label,
+.state[data-state="failed"] .state-label,
+.state[data-state="quiet"] .state-label {
+  display: inline;
+}
+
+.state[data-state="working"] .state-label,
+.state[data-state="done"] .state-label {
+  color: var(--accent);
+}
+
+.state[data-state="failed"] .state-label {
+  color: #ff9a9a;
+}
+
+.state[data-state="quiet"] .state-label {
+  color: #c7d2fe;
+}
+
+/* Wave bars ported from Abacus notch.css. */
+.wave {
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+}
+
+.wave i {
+  display: block;
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: notch-wave 0.9s ease-in-out infinite alternate;
+}
+
+.wave i:nth-child(1) {
+  height: 6px;
+  animation-delay: -0.2s;
+}
+
+.wave i:nth-child(2) {
+  height: 11px;
+  animation-delay: -0.4s;
+}
+
+.wave i:nth-child(3) {
+  height: 15px;
+  animation-delay: -0.6s;
+}
+
+.wave i:nth-child(4) {
+  height: 10px;
+  animation-delay: -0.3s;
+}
+
+.wave i:nth-child(5) {
+  height: 6px;
+  animation-delay: -0.5s;
+}
+
+@keyframes notch-wave {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave i {
+    animation: none;
+  }
+}
+
 .dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 10px rgba(74, 222, 128, 0.8);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb, 74, 222, 128), 0.8);
 }
 
 .dot[data-busy="true"] {
@@ -376,8 +527,8 @@ body {
 }
 
 .composer:focus-within {
-  border-color: rgba(74, 222, 128, 0.45);
-  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.08);
+  border-color: rgba(var(--accent-rgb, 74, 222, 128), 0.45);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb, 74, 222, 128), 0.08);
 }
 
 .composer textarea {
@@ -409,7 +560,7 @@ body {
 .send:hover:not(:disabled) {
   filter: brightness(1.1);
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(74, 222, 128, 0.35);
+  box-shadow: 0 4px 14px rgba(var(--accent-rgb, 74, 222, 128), 0.35);
 }
 
 .send:active:not(:disabled) {
@@ -469,7 +620,7 @@ body {
 
 .primary:hover {
   filter: brightness(1.08);
-  box-shadow: 0 4px 14px rgba(74, 222, 128, 0.3);
+  box-shadow: 0 4px 14px rgba(var(--accent-rgb, 74, 222, 128), 0.3);
 }
 
 .primary:active {
@@ -513,11 +664,121 @@ body {
 .settings input:focus,
 .settings select:focus,
 .settings textarea:focus {
-  border-color: rgba(74, 222, 128, 0.5);
+  border-color: rgba(var(--accent-rgb, 74, 222, 128), 0.5);
 }
 
 .settings .row {
   margin-top: 4px;
+}
+
+.threads {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 552px;
+  padding: 10px 12px 12px;
+}
+
+.threads[hidden] {
+  display: none;
+}
+
+.threads-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.threads-top .hint {
+  flex: 1;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.threads-top .primary {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 12px;
+}
+
+.thread-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.thread-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.thread-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+}
+
+.thread-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.thread-item:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #141418;
+}
+
+.thread-item.active {
+  border-color: rgba(var(--accent-rgb, 74, 222, 128), 0.55);
+  background: rgba(var(--accent-rgb, 74, 222, 128), 0.07);
+}
+
+.thread-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.thread-meta strong {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-meta span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.thread-del {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.thread-del:hover {
+  color: #ff8a8a;
+  border-color: rgba(255, 138, 138, 0.4);
+  background: rgba(255, 138, 138, 0.08);
 }
 
 .routines {
@@ -679,7 +940,7 @@ body {
 }
 
 .mcp textarea:focus {
-  border-color: rgba(74, 222, 128, 0.5);
+  border-color: rgba(var(--accent-rgb, 74, 222, 128), 0.5);
 }
 
 .settings label.check {
