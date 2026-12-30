@@ -64,13 +64,137 @@ body {
   color: inherit;
   font: inherit;
   cursor: pointer;
+  transition: background 180ms ease;
 }
 
-.logo {
-  width: 20px;
-  height: 20px;
+.pill:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.pill:active {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.mascot {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+.mascot .logo,
+.mascot .puppet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  margin-right: 2px;
+  transition:
+    opacity 200ms ease,
+    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mascot .logo {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.mascot .puppet {
+  opacity: 0;
+  transform: scale(0.4) rotate(-18deg);
+}
+
+.pill:hover .mascot .logo {
+  opacity: 0;
+  transform: scale(0.5) rotate(14deg);
+}
+
+.pill:hover .mascot .puppet {
+  opacity: 1;
+  transform: scale(1.08) rotate(0deg);
+}
+
+.pill:hover .dot,
+.pill:hover .clock {
+  transform: translateY(-0.5px);
+}
+
+.dot,
+.clock {
+  transition: transform 200ms ease;
+}
+
+.puppet .head,
+.puppet .hand {
+  transform-box: fill-box;
+}
+
+.puppet .head {
+  transform-origin: 50% 62%;
+}
+
+.puppet .hand {
+  transform-origin: 50% 80%;
+}
+
+.puppet .eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: puppet-blink 3.4s infinite;
+}
+
+/* Puppet wakes on hover: bob the head, hug-wave both hands */
+.pill:hover .puppet .head,
+.empty:hover .puppet .head {
+  animation: puppet-bob 0.55s ease-in-out infinite alternate;
+}
+
+.pill:hover .puppet .hand-l,
+.empty:hover .puppet .hand-l {
+  animation: puppet-hug-l 0.45s ease-in-out infinite alternate;
+}
+
+.pill:hover .puppet .hand-r,
+.empty:hover .puppet .hand-r {
+  animation: puppet-hug-r 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes puppet-bob {
+  from {
+    transform: translateY(0.6px) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-1.4px) rotate(2deg);
+  }
+}
+
+@keyframes puppet-hug-l {
+  from {
+    transform: rotate(-16deg) translateX(0);
+  }
+  to {
+    transform: rotate(14deg) translateX(3.5px);
+  }
+}
+
+@keyframes puppet-hug-r {
+  from {
+    transform: rotate(16deg) translateX(0);
+  }
+  to {
+    transform: rotate(-14deg) translateX(-3.5px);
+  }
+}
+
+@keyframes puppet-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
 }
 
 .dot {
@@ -144,6 +268,11 @@ body {
   background: var(--surface);
   border: 1px solid var(--line);
   border-bottom-left-radius: 4px;
+  transition: border-color 160ms ease;
+}
+
+.msg.assistant:hover {
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .msg.streaming::after {
@@ -159,9 +288,55 @@ body {
 }
 
 .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   margin: 0 4px 8px;
   font-size: 12.5px;
   color: var(--muted);
+  text-align: center;
+  cursor: default;
+}
+
+.empty[hidden] {
+  display: none;
+}
+
+.empty .puppet {
+  width: 64px;
+  height: 64px;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.empty .puppet .hand-l {
+  animation: idol-sway-l 2.2s ease-in-out infinite alternate;
+}
+
+.empty .puppet .hand-r {
+  animation: idol-sway-r 2.2s ease-in-out infinite alternate;
+}
+
+.empty:hover .puppet {
+  transform: scale(1.12);
+}
+
+@keyframes idol-sway-l {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes idol-sway-r {
+  from {
+    transform: rotate(8deg);
+  }
+  to {
+    transform: rotate(-6deg);
+  }
 }
 
 .status {
@@ -178,6 +353,16 @@ body {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 8px 8px 8px 12px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.composer:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.composer:focus-within {
+  border-color: rgba(74, 222, 128, 0.45);
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.08);
 }
 
 .composer textarea {
@@ -203,6 +388,17 @@ body {
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+}
+
+.send:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(74, 222, 128, 0.35);
+}
+
+.send:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .send:disabled {
@@ -225,6 +421,12 @@ body {
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 120ms ease,
+    filter 160ms ease;
 }
 
 .ghost {
@@ -233,11 +435,30 @@ body {
   color: var(--muted);
 }
 
+.ghost:hover {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.ghost:active {
+  transform: scale(0.96);
+}
+
 .primary {
   border: 0;
   background: var(--accent);
   color: #04140a;
   font-weight: 600;
+}
+
+.primary:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 4px 14px rgba(74, 222, 128, 0.3);
+}
+
+.primary:active {
+  transform: scale(0.96);
 }
 
 .settings {
@@ -318,6 +539,12 @@ body {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.routine-item:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #141418;
 }
 
 .routine-item input[type="checkbox"] {
@@ -352,6 +579,13 @@ body {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.routine-del:hover {
+  color: #ff8a8a;
+  border-color: rgba(255, 138, 138, 0.4);
+  background: rgba(255, 138, 138, 0.08);
 }
 
 .routine-add {
