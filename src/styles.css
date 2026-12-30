@@ -46,7 +46,7 @@ body {
 
 .notch[data-open="false"] {
   width: 150px;
-  border-radius: 999px;
+  border-radius: 12px;
 }
 
 .notch[data-open="true"] {
