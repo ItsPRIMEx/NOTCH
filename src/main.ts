@@ -26,7 +26,7 @@ interface Routine {
 }
 
 const WIDTH = 420;
-const COLLAPSED_H = 52;
+const COLLAPSED_H = 40;
 const EXPANDED_H = 600;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
