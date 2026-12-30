@@ -1,5 +1,7 @@
 # NOTCH
 
+<img src="brand/notch-logo.svg" width="104" alt="NOTCH logo">
+
 Personal AI agent bot that lives in a notch at the top of your screen. Built with Tauri 2 (Rust) and TypeScript (Vite), shaped after the AbacusAI Bot architecture.
 
 ## Features

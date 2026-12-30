@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="0.35">
+      <stop offset="0" stop-color="#1ea7ff"/>
+      <stop offset="0.5" stop-color="#1656f2"/>
+      <stop offset="1" stop-color="#0a2fc4"/>
+    </linearGradient>
+    <radialGradient id="eyeglow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#9ff4ff"/>
+      <stop offset="0.55" stop-color="#1c7dff"/>
+      <stop offset="1" stop-color="#0a2a7a"/>
+    </radialGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22e7f5"/>
+      <stop offset="1" stop-color="#17b8f5"/>
+    </linearGradient>
+    <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10233f"/>
+      <stop offset="1" stop-color="#061226"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="256" cy="256" r="240" fill="#ffffff"/>
+
+  <!-- navy hood: top-left sweeping over the top -->
+  <path d="M 105.8 316.7 Q 63.1 333.9 63.1 333.9 A 208 208 0 0 1 419.9 127.9 Q 419.9 127.9 383.7 156.3 Q 347.4 184.6 347.4 184.6 A 116 116 0 0 0 347.4 184.6 Q 148.4 299.5 105.8 316.7 Z" fill="url(#navy)"/>
+
+  <!-- cyan crest at top -->
+  <path d="M 193.1 83.1 Q 185.5 62.4 185.5 62.4 A 206 206 0 0 1 449.6 185.5 Q 449.6 185.5 428.9 193.1 Q 408.2 200.6 408.2 200.6 A 162 162 0 0 0 408.2 200.6 Q 200.6 103.8 193.1 83.1 Z" fill="url(#cyan)"/>
+
+  <!-- fangs hanging from the hood's right end -->
+  <path d="M 390 158 L 400 234 L 354 196 Z" fill="url(#navy)"/>
+  <path d="M 352 160 L 368 230 L 328 190 Z" fill="url(#navy)"/>
+
+  <!-- lower cyan swoosh, bottom-left -->
+  <path d="M 318.2 427 Q 324.7 444.9 324.7 444.9 A 201 201 0 0 1 59.4 297.8 Q 59.4 297.8 78 293.8 Q 96.6 289.9 96.6 289.9 A 163 163 0 0 0 96.6 289.9 Q 311.7 409.2 318.2 427 Z" fill="url(#cyan)"/>
+
+  <!-- lower navy tail, bottom -->
+  <path d="M 348.3 358.6 Q 367.7 380.1 367.7 380.1 A 167 167 0 0 1 182.8 406.1 Q 182.8 406.1 195.5 380 Q 208.2 354 208.2 354 A 109 109 0 0 0 208.2 354 Q 328.9 337 348.3 358.6 Z" fill="url(#navy)"/>
+
+  <!-- right blue side of the G -->
+  <path d="M 409.5 187.7 Q 445.1 171.8 445.1 171.8 A 207 207 0 0 1 299 458.5 Q 299 458.5 290.9 420.3 Q 282.8 382.2 282.8 382.2 A 129 129 0 0 0 282.8 382.2 Q 373.8 203.5 409.5 187.7 Z" fill="url(#blue)"/>
+
+  <!-- G bar merging into the right side -->
+  <rect x="236" y="229" width="184" height="60" rx="30" fill="url(#blue)"/>
+
+  <!-- eye head -->
+  <circle cx="246" cy="259" r="52" fill="url(#blue)"/>
+  <circle cx="246" cy="259" r="30" fill="#06132a"/>
+  <circle cx="246" cy="259" r="16" fill="url(#eyeglow)"/>
+  <circle cx="246" cy="259" r="7" fill="#ffffff"/>
+</svg>
